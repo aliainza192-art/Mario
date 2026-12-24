@@ -417,14 +417,20 @@ class GameEngine(
             if (plat.broken) continue
             val r = plat.rect()
             if (pBoxH.intersects(r)) {
-                if (player.vx > 0f) {
-                    player.x = r.left - player.w
-                    player.vx = 0f
-                } else if (player.vx < 0f) {
-                    player.x = r.right
-                    player.vx = 0f
+                // A descending player whose feet are near the platform top is landing,
+                // not hitting the platform's side. Let the vertical pass resolve it.
+                val descendingOntoTop = player.vy >= 0f &&
+                    player.y + player.h - player.vy * 0.04f <= r.top + 0.45f
+                if (!descendingOntoTop) {
+                    if (player.vx > 0f) {
+                        player.x = r.left - player.w
+                        player.vx = 0f
+                    } else if (player.vx < 0f) {
+                        player.x = r.right
+                        player.vx = 0f
+                    }
+                    pBoxH.x = player.x
                 }
-                pBoxH.x = player.x
             }
         }
 
