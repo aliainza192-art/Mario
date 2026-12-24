@@ -112,7 +112,13 @@ data class SpringPad(
     val h: Float = 0.45f,
     var compression: Float = 0f
 ) {
-    fun rect(): RectBox = RectBox(x, y, w, h)
+    // Slightly inset gameplay hitbox: avoids damage from barely grazing enemy/spike edges.
+    fun rect(): RectBox = RectBox(
+        x + 0.10f,
+        y + 0.08f,
+        (w - 0.20f).coerceAtLeast(0.1f),
+        (h - 0.14f).coerceAtLeast(0.1f)
+    )
 }
 
 data class CheckpointFlag(
