@@ -1,0 +1,6 @@
+{
+  "name": "قارچ خور",
+  "description": "بازی پلتفرمر مدرن قارچ خور با ۱۰۰ مرحله، جان بی‌نهایت، گرافیک لایه‌ای و غول‌آخرهای متنوع",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
