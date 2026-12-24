@@ -1000,6 +1000,7 @@ class GameEngine(
     }
 
     private fun damagePlayer() {
+        if (mode != GameMode.PLAYING) return
         if (player.invulnTimer > 0f || player.shieldTimer > 0f) return
         if (player.powerState == PowerState.FIRE || player.powerState == PowerState.BIG) {
             player.powerState = PowerState.NORMAL
