@@ -1017,16 +1017,20 @@ class GameEngine(
     }
 
     private fun checkHazardsAndBounds() {
+        // Ignore hazards during the respawn grace period. This also prevents
+        // multiple overlapping spikes from triggering repeated respawns.
+        if (player.invulnTimer > 0f || player.shieldTimer > 0f) return
+
         val pRect = player.rect()
         for (spike in level.spikes) {
             if (pRect.intersects(spike.rect())) {
-                if (player.shieldTimer <= 0f) {
-                    damagePlayer()
-                }
+                damagePlayer()
+                return
             }
         }
         if (player.y > level.height + 1.8f) {
             respawnAtCheckpoint()
+            return
         }
     }
 
@@ -1036,9 +1040,20 @@ class GameEngine(
         combo = 0
         player.x = player.checkpointX
         player.y = player.checkpointY
+
+        // If a checkpoint is too close to a spike, lift the respawn point above it.
+        // This avoids an endless respawn/blink loop at an unsafe checkpoint.
+        repeat(3) {
+            val spawnBox = player.rect()
+            val overlappingSpike = level.spikes.firstOrNull { spawnBox.intersects(it.rect()) }
+            if (overlappingSpike != null) {
+                player.y = min(player.y, overlappingSpike.y - player.h - 0.12f)
+            }
+        }
+
         player.vx = 0f
         player.vy = -2.0f
-        player.invulnTimer = 1.75f
+        player.invulnTimer = 2.2f
         player.dashTimer = 0f
         player.airJumpsRemaining = 1
         respawnBannerTimer = 1.4f
