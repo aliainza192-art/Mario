@@ -128,6 +128,18 @@ fun GameScreen(
         }
     }
 
+    // Never carry touch input across pause/resume or a screen-mode transition.
+    LaunchedEffect(hud.mode) {
+        if (hud.mode != GameMode.PLAYING) {
+            leftHeld = false
+            rightHeld = false
+            jumpHeld = false
+            dashHeld = false
+            fireHeld = false
+            pendingJumpEdge = false
+        }
+    }
+
     // Lifecycle-safe pause so music and simulation never run in background
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -677,20 +689,22 @@ private fun TouchControllerBar(
                     .border(1.5.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(26.dp))
                     .pointerInput(Unit) {
                         awaitEachGesture {
-                            while (true) {
-                                val event = awaitPointerEvent()
-                                val pressed = event.changes.filter { it.pressed }
-                                if (pressed.isEmpty()) {
-                                    onMoveChanged(false, false)
-                                    break
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val pressed = event.changes.filter { it.pressed }
+                                    if (pressed.isEmpty()) break
+                                    var l = false
+                                    var r = false
+                                    for (change in pressed) {
+                                        if (change.position.x < size.width * 0.5f) l = true else r = true
+                                        change.consume()
+                                    }
+                                    onMoveChanged(l, r)
                                 }
-                                var l = false
-                                var r = false
-                                for (change in pressed) {
-                                    if (change.position.x < size.width * 0.5f) l = true else r = true
-                                    change.consume()
-                                }
-                                onMoveChanged(l, r)
+                            } finally {
+                                // Always release movement if Android cancels the touch gesture.
+                                onMoveChanged(false, false)
                             }
                         }
                     }
@@ -799,12 +813,17 @@ private fun HoldActionButton(
             .border(2.dp, Color.White.copy(alpha = if (pressed) 0.75f else 0.25f), CircleShape)
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val anyPressed = event.changes.any { it.pressed }
-                        event.changes.forEach { it.consume() }
-                        onPressedChange(anyPressed)
-                        if (!anyPressed) break
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val anyPressed = event.changes.any { it.pressed }
+                            event.changes.forEach { it.consume() }
+                            onPressedChange(anyPressed)
+                            if (!anyPressed) break
+                        }
+                    } finally {
+                        // Prevent stuck jump/dash/fire buttons after interrupted gestures.
+                        onPressedChange(false)
                     }
                 }
             }
