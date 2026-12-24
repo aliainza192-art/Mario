@@ -1017,8 +1017,13 @@ class GameEngine(
     }
 
     private fun checkHazardsAndBounds() {
-        // Ignore hazards during the respawn grace period. This also prevents
-        // multiple overlapping spikes from triggering repeated respawns.
+        // Falling out of the level must always recover, even during invulnerability.
+        if (player.y > level.height + 1.8f) {
+            respawnAtCheckpoint()
+            return
+        }
+
+        // Ignore spike contacts during the respawn grace period.
         if (player.invulnTimer > 0f || player.shieldTimer > 0f) return
 
         val pRect = player.rect()
@@ -1027,10 +1032,6 @@ class GameEngine(
                 damagePlayer()
                 return
             }
-        }
-        if (player.y > level.height + 1.8f) {
-            respawnAtCheckpoint()
-            return
         }
     }
 
