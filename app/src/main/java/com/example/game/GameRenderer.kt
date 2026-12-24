@@ -594,8 +594,8 @@ object GameRenderer {
     }
 
     private fun DrawScope.drawHero(player: Player, skin: HeroSkin, t: Float, tilePx: Float) {
-        // Blink gently during invulnerability frames
-        if (player.invulnTimer > 0f && ((t * 16f).toInt() % 2 == 0)) return
+        // Keep the hero visible during invulnerability; use the aura/shield
+        // effects to communicate protection instead of hiding the sprite.
 
         val cx = (player.x + player.w * 0.5f) * tilePx
         val bottomY = (player.y + player.h) * tilePx
