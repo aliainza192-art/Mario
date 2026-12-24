@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">قارچ خور</string>
+    <string name="app_name">Mario</string>
     <string name="subtitle_infinite">ماجراجویی ۱۰۰ مرحله‌ای • جان بی‌نهایت ∞</string>
     <string name="action_play">شروع بازی</string>
     <string name="action_continue">ادامه از مرحله %1$d</string>
