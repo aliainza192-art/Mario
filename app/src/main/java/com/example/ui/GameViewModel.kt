@@ -178,7 +178,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _selectedWorldTab.value = biomeForLevel(target).worldIndex
         viewModelScope.launch { repository.setLastPlayedLevel(target) }
         if (profile.value.musicEnabled) {
-            soundEngine.startMusic(engine.level.worldIndex, engine.level.isBossLevel)
+            soundEngine.startMusic(engine.level.worldIndex, engine.level.isBossLevel, engine.level.levelNumber)
         }
     }
 
