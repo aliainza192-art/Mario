@@ -604,6 +604,11 @@ object GameRenderer {
                 drawCircle(Color(0xFFFFC107), r * 0.44f, Offset(cx, cy - r * 0.12f))
                 drawCircle(Color(0xFFFFFBEB), r * 0.22f, Offset(cx, cy - r * 0.12f))
             }
+            PowerUpKind.ICE_FLOWER -> {
+                drawCircle(Color(0xFF67E8F9).copy(alpha = 0.38f), r * 1.65f, Offset(cx, cy))
+                drawCircle(Color(0xFFE0F2FE), r * 0.62f, Offset(cx, cy))
+                drawCircle(Color(0xFF0891B2), r * 0.28f, Offset(cx, cy))
+            }
             PowerUpKind.STAR_SHIELD -> {
                 drawCircle(Color(0xFFFDE047).copy(alpha = 0.40f), r * 1.7f, Offset(cx, cy))
                 drawStarPickup(StarPickup(0, pu.x + 0.4f, pu.y + 0.4f, phase = t), t * 1.4f, tilePx * 0.9f)
@@ -643,9 +648,9 @@ object GameRenderer {
                 center = Offset(cx, bottomY - h * 0.5f),
                 style = Stroke(width = tilePx * 0.07f)
             )
-        } else if (player.powerState == PowerState.FIRE) {
+        } else if (player.powerState == PowerState.FIRE || player.powerState == PowerState.ICE) {
             drawCircle(
-                color = Color(0xFFFF7043).copy(alpha = 0.22f),
+                color = (if (player.powerState == PowerState.ICE) Color(0xFF67E8F9) else Color(0xFFFF7043)).copy(alpha = 0.22f),
                 radius = maxOf(w, h) * 0.68f,
                 center = Offset(cx, bottomY - h * 0.5f)
             )
@@ -686,7 +691,11 @@ object GameRenderer {
             drawCircle(skin.gloveColor, w * 0.14f, Offset(cx + w * 0.36f + runSwing * 0.5f, bottomY - h * 0.38f))
 
             // Glossy Mushroom Cap (shifts warm orange-gold if Fire state!)
-            val capColor = if (player.powerState == PowerState.FIRE) Color(0xFFFF5722) else skin.capPrimary
+            val capColor = when (player.powerState) {
+                PowerState.FIRE -> Color(0xFFFF5722)
+                PowerState.ICE -> Color(0xFF0891B2)
+                else -> skin.capPrimary
+            }
             val capTop = bottomY - h * 1.02f
             drawArc(
                 color = capColor,
