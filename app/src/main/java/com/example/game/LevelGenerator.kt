@@ -209,7 +209,7 @@ object LevelGenerator {
                 cursorX += restW
             }
 
-            val pattern = (levelNumber + seg * 3 + rng.nextInt(3)) % 6
+            val pattern = (levelNumber * 3 + seg * 7 + rng.nextInt(10)) % 10
             val gap = (1.8f + rng.nextFloat() * (1.0f + worldIdx * 0.08f)).coerceAtMost(3.4f)
 
             when (pattern) {
@@ -340,7 +340,7 @@ object LevelGenerator {
                     cursorX += segW
                 }
 
-                else -> {
+                5 -> {
                     // Crumbling stone sprint with floating reward block
                     cursorX += gap * 0.7f
                     val startX = cursorX
@@ -363,6 +363,89 @@ object LevelGenerator {
                     platforms += Platform(nextId++, cursorX, GROUND_Y, 4.0f, 4.0f, PlatformStyle.SOLID_GROUND)
                     cursorX += 4.0f
                 }
+                6 -> {
+                    // Zig-zag staircase across a deep canyon
+                    cursorX += gap
+                    val heights = listOf(1.0f, 2.4f, 1.3f, 3.0f, 1.7f)
+                    for (k in heights.indices) {
+                        val y = GROUND_Y - heights[k] - 0.65f
+                        val w = if (k == 2) 3.6f else 2.8f
+                        platforms += Platform(nextId++, cursorX, y, w, 0.72f, PlatformStyle.FLOATING_STONE)
+                        coins += CoinPickup(cursorX + w * 0.5f, y - 1.0f, phase = k * 0.42f)
+                        if (k == 2 && starsPlaced < 3) {
+                            stars += StarPickup(starsPlaced++, cursorX + w * 0.5f, y - 1.9f, phase = 0.7f)
+                        }
+                        if (k == 3 && rng.nextFloat() < 0.5f) {
+                            enemies += spawnEnemy(nextEnemyId++, EnemyKind.SKY_WING, cursorX + 0.8f, GROUND_Y - 1.0f, cursorX, cursorX + w, worldIdx)
+                        }
+                        cursorX += w + 1.15f
+                    }
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, 4.2f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    cursorX += 4.2f
+                }
+
+                7 -> {
+                    // Three-part moving bridge with alternating directions and heights
+                    val landW = 2.8f
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, landW, 4.0f, PlatformStyle.SOLID_GROUND)
+                    cursorX += landW
+                    for (k in 0..2) {
+                        val vertical = (k + stageInWorld + worldIdx) % 2 == 0
+                        val px = cursorX + 0.65f
+                        val py = if (vertical) GROUND_Y - 2.0f else GROUND_Y - 1.0f
+                        platforms += Platform(
+                            id = nextId++, x = px, y = py, w = 2.7f, h = 0.68f,
+                            style = if (vertical) PlatformStyle.MOVING_VERTICAL else PlatformStyle.MOVING_HORIZONTAL,
+                            moveRange = if (vertical) 1.35f else 2.0f,
+                            moveSpeed = 1.0f + worldIdx * 0.07f,
+                            movePhase = rng.nextFloat() * PI.toFloat() * 2f
+                        )
+                        coins += CoinPickup(px + 1.35f, py - 1.1f, phase = k * 0.5f)
+                        cursorX += 4.3f
+                    }
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, 4.0f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    if (starsPlaced < 3) stars += StarPickup(starsPlaced++, cursorX + 2.0f, GROUND_Y - 2.8f, phase = 1.1f)
+                    cursorX += 4.0f
+                }
+
+                8 -> {
+                    // Low-ceiling brick tunnel with a risky upper reward route
+                    cursorX += gap * 0.6f
+                    val segW = 12.0f
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, segW, 4.0f, PlatformStyle.SOLID_GROUND)
+                    for (k in 0..5) {
+                        val bx = cursorX + 1.2f + k * 1.75f
+                        platforms += Platform(
+                            id = nextId++, x = bx, y = GROUND_Y - 2.55f,
+                            w = 1.55f, h = 0.8f,
+                            style = if (k == 2 || k == 5) PlatformStyle.QUESTION_BLOCK else PlatformStyle.BRICK_BLOCK,
+                            reward = if (k == 5) BlockReward.MULTI_COIN else BlockReward.COIN
+                        )
+                        if (k % 2 == 0) coins += CoinPickup(bx + 0.75f, GROUND_Y - 4.0f, phase = k * 0.3f)
+                    }
+                    enemies += spawnEnemy(nextEnemyId++, pickEnemyKind(worldIdx, rng, allowFlying = true), cursorX + 8.8f, GROUND_Y, cursorX + 7.2f, cursorX + segW - 0.8f, worldIdx)
+                    cursorX += segW
+                }
+
+                9 -> {
+                    // Spring launch into a high-risk aerial route, then a narrow landing
+                    val takeoffW = 3.8f
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, takeoffW, 4.0f, PlatformStyle.SOLID_GROUND)
+                    springs += SpringPad(x = cursorX + 2.0f, y = GROUND_Y - 0.45f)
+                    cursorX += takeoffW + 1.0f
+                    for (k in 0..3) {
+                        val px = cursorX + k * 2.5f
+                        val py = GROUND_Y - 4.2f - (k % 2) * 1.15f
+                        platforms += Platform(nextId++, px, py, 2.2f, 0.68f, if (k == 2) PlatformStyle.CRUMBLING else PlatformStyle.FLOATING_STONE)
+                        coins += CoinPickup(px + 1.1f, py - 1.0f, phase = k * 0.35f)
+                    }
+                    if (starsPlaced < 3) stars += StarPickup(starsPlaced++, cursorX + 5.0f, GROUND_Y - 6.7f, phase = 1.8f)
+                    cursorX += 10.8f
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, 4.5f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    enemies += spawnEnemy(nextEnemyId++, pickEnemyKind(worldIdx, rng, allowFlying = true), cursorX + 2.2f, GROUND_Y, cursorX + 0.4f, cursorX + 4.0f, worldIdx)
+                    cursorX += 4.5f
+                }
+
             }
         }
 
