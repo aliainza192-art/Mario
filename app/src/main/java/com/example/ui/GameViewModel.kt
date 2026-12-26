@@ -224,7 +224,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun resumeGame() {
         engine.setPaused(false)
         if (profile.value.musicEnabled && screen.value is AppScreen.Playing) {
-            soundEngine.startMusic(engine.level.worldIndex, engine.level.isBossLevel)
+            soundEngine.startMusic(engine.level.worldIndex, engine.level.isBossLevel, engine.level.levelNumber)
         }
         _hud.value = engine.getHudSnapshot()
     }
