@@ -24,12 +24,14 @@ data class RectBox(
 enum class PowerState {
     NORMAL,
     BIG,
-    FIRE
+    FIRE,
+    ICE
 }
 
 enum class PowerUpKind {
     MUSHROOM_BIG,
     FIRE_FLOWER,
+    ICE_FLOWER,
     STAR_SHIELD
 }
 
@@ -168,7 +170,8 @@ data class Enemy(
     var alive: Boolean = true,
     var hp: Int = 1,
     var animTime: Float = 0f,
-    var hurtFlash: Float = 0f
+    var hurtFlash: Float = 0f,
+    var frozenTimer: Float = 0f
 ) {
     fun rect(): RectBox = RectBox(x + 0.06f, y + 0.08f, w - 0.12f, h - 0.08f)
 }
@@ -218,7 +221,8 @@ data class Projectile(
     val radius: Float = 0.24f,
     var life: Float = 3.2f,
     var bounces: Int = 2,
-    val color: Color = Color(0xFFFF7043)
+    val color: Color = Color(0xFFFF7043),
+    val freezesTarget: Boolean = false
 )
 
 data class Particle(
@@ -280,7 +284,9 @@ data class Player(
     var squashY: Float = 1f,
     var runCycle: Float = 0f,
     var checkpointX: Float = 2f,
-    var checkpointY: Float = 7f
+    var checkpointY: Float = 7f,
+    var wallContactTimer: Float = 0f,
+    var wallDirection: Int = 0
 ) {
     fun rect(): RectBox = RectBox(x, y, w, h)
 }
