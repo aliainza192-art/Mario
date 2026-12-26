@@ -523,6 +523,8 @@ private fun GameHudOverlay(
                         }
                         if (hud.powerState == PowerState.FIRE) {
                             Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = Color(0xFFFB923C), modifier = Modifier.size(16.dp))
+                        } else if (hud.powerState == PowerState.ICE) {
+                            Text("❄", color = Color(0xFF67E8F9), fontSize = 16.sp)
                         }
                     }
                 }
