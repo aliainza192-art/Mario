@@ -114,6 +114,8 @@ class GameEngine(
         player.coyoteTimer = 0f
         player.jumpBufferTimer = 0f
         player.airJumpsRemaining = 1
+        player.wallContactTimer = 0f
+        player.wallDirection = 0
         player.dashTimer = 0f
         player.dashCooldown = 0f
         player.fireCooldown = 0f
@@ -293,6 +295,7 @@ class GameEngine(
         if (player.shieldTimer > 0f) player.shieldTimer = (player.shieldTimer - dt).coerceAtLeast(0f)
         if (player.dashCooldown > 0f) player.dashCooldown = (player.dashCooldown - dt).coerceAtLeast(0f)
         if (player.fireCooldown > 0f) player.fireCooldown = (player.fireCooldown - dt).coerceAtLeast(0f)
+        if (player.wallContactTimer > 0f) player.wallContactTimer = (player.wallContactTimer - dt).coerceAtLeast(0f)
 
         if (player.grounded) {
             player.coyoteTimer = COYOTE_TIME
@@ -345,7 +348,7 @@ class GameEngine(
         }
 
         // Fireball shooting (available in Fire mode; in normal mode cooldown pulse still ignored cleanly)
-        if (fireEdge && player.powerState == PowerState.FIRE && player.fireCooldown <= 0f) {
+        if (fireEdge && (player.powerState == PowerState.FIRE || player.powerState == PowerState.ICE) && player.fireCooldown <= 0f) {
             player.fireCooldown = 0.30f
             val dirSign = if (player.facingRight) 1f else -1f
             projectiles += Projectile(
@@ -357,9 +360,10 @@ class GameEngine(
                 radius = 0.24f,
                 life = 2.6f,
                 bounces = 3,
-                color = Color(0xFFFF7043)
+                color = if (player.powerState == PowerState.ICE) Color(0xFF67E8F9) else Color(0xFFFF7043),
+                freezesTarget = player.powerState == PowerState.ICE
             )
-            spawnBurst(player.x + player.w * 0.5f, player.y + player.h * 0.45f, Color(0xFFFFB74D), 4, 2.5f)
+            spawnBurst(player.x + player.w * 0.5f, player.y + player.h * 0.45f, if (player.powerState == PowerState.ICE) Color(0xFF67E8F9) else Color(0xFFFFB74D), 4, 2.5f)
             listener?.onFireball()
         }
 
@@ -374,6 +378,17 @@ class GameEngine(
                 player.squashY = 1.28f
                 spawnDustPuff(player.x + player.w * 0.5f, player.y + player.h)
                 listener?.onJump(false)
+            } else if (player.wallContactTimer > 0f) {
+                player.vy = JUMP_VELOCITY * 1.08f
+                player.vx = -player.wallDirection * MOVE_SPEED * 1.18f
+                player.facingRight = player.wallDirection < 0
+                player.wallContactTimer = 0f
+                player.airJumpsRemaining = 1
+                player.jumpBufferTimer = 0f
+                player.squashX = 0.78f
+                player.squashY = 1.24f
+                spawnBurst(player.x + player.w * 0.5f, player.y + player.h * 0.5f, Color(0xFFBAE6FD), 10, 3.8f)
+                listener?.onJump(true)
             } else if (player.airJumpsRemaining > 0) {
                 player.vy = DOUBLE_JUMP_VELOCITY
                 player.airJumpsRemaining--
@@ -425,9 +440,13 @@ class GameEngine(
                     if (player.vx > 0f) {
                         player.x = r.left - player.w
                         player.vx = 0f
+                        player.wallContactTimer = 0.14f
+                        player.wallDirection = 1
                     } else if (player.vx < 0f) {
                         player.x = r.right
                         player.vx = 0f
+                        player.wallContactTimer = 0.14f
+                        player.wallDirection = -1
                     }
                     pBoxH.x = player.x
                 }
@@ -659,6 +678,16 @@ class GameEngine(
                         addFloatingLabel(pu.x + 0.4f, pu.y, "آتش فعال شد!", Color(0xFFFDBA74))
                         spawnBurst(pu.x + 0.4f, pu.y + 0.4f, Color(0xFFFF7043), 18, 5.4f)
                     }
+                    PowerUpKind.ICE_FLOWER -> {
+                        player.powerState = PowerState.ICE
+                        if (player.h < 1.25f) {
+                            player.y -= 0.30f
+                            player.h = 1.32f
+                            player.w = 0.88f
+                        }
+                        addFloatingLabel(pu.x + 0.4f, pu.y, "یخ فعال شد!", Color(0xFF67E8F9))
+                        spawnBurst(pu.x + 0.4f, pu.y + 0.4f, Color(0xFF67E8F9), 20, 5.2f)
+                    }
                     PowerUpKind.STAR_SHIELD -> {
                         player.shieldTimer = 10.5f
                         addFloatingLabel(pu.x + 0.4f, pu.y, "سپر ستاره!", Color(0xFFFDE047))
@@ -677,8 +706,14 @@ class GameEngine(
             if (!e.alive) continue
             e.animTime += dt
             if (e.hurtFlash > 0f) e.hurtFlash = (e.hurtFlash - dt).coerceAtLeast(0f)
+            if (e.frozenTimer > 0f) e.frozenTimer = (e.frozenTimer - dt).coerceAtLeast(0f)
 
-            e.x += e.vx * dt
+            if (e.frozenTimer <= 0f) {
+                if (e.kind == EnemyKind.SPORE_WALKER && abs(player.x - e.x) < 4.5f) {
+                    e.vx = if (player.x > e.x) 2.15f else -2.15f
+                }
+                e.x += e.vx * dt
+            }
             if (e.x < e.patrolMinX) {
                 e.x = e.patrolMinX
                 e.vx = abs(e.vx)
@@ -978,7 +1013,13 @@ class GameEngine(
                     if (!e.alive) continue
                     if (pBox.intersects(e.rect())) {
                         proj.life = 0f
-                        defeatEnemy(e)
+                        if (proj.freezesTarget) {
+                            e.frozenTimer = 2.8f
+                            spawnBurst(e.x + e.w * 0.5f, e.y + e.h * 0.5f, Color(0xFF67E8F9), 14, 4.2f)
+                            addFloatingLabel(e.x + e.w * 0.5f, e.y, "یخ زد!", Color(0xFF67E8F9))
+                        } else {
+                            defeatEnemy(e)
+                        }
                         break
                     }
                 }
@@ -1008,7 +1049,7 @@ class GameEngine(
     private fun damagePlayer() {
         if (mode != GameMode.PLAYING) return
         if (player.invulnTimer > 0f || player.shieldTimer > 0f) return
-        if (player.powerState == PowerState.FIRE || player.powerState == PowerState.BIG) {
+        if (player.powerState == PowerState.FIRE || player.powerState == PowerState.ICE || player.powerState == PowerState.BIG) {
             player.powerState = PowerState.NORMAL
             player.h = 1.02f
             player.w = 0.78f
@@ -1082,8 +1123,17 @@ class GameEngine(
         val gBox = RectBox(level.goal.x - 0.6f, level.goal.y - 0.2f, 2.2f, 2.8f)
         if (player.rect().intersects(gBox)) {
             val starsEarned = max(1, level.stars.count { it.collected } + if (level.isBossLevel) 1 else 0).coerceAtMost(3)
-            val bonusScore = starsEarned * 400 + coinsThisLevel * 15
+            val timeBonus = (2400 - elapsedSecondsF.toInt() * 12).coerceAtLeast(0)
+            val cleanRunBonus = if (respawnsThisLevel == 0) 750 else 0
+            val bonusScore = starsEarned * 400 + coinsThisLevel * 15 + timeBonus + cleanRunBonus
             score += bonusScore
+            val rank = when {
+                starsEarned == 3 && respawnsThisLevel == 0 && elapsedSecondsF < 90f -> "S"
+                starsEarned >= 2 && respawnsThisLevel <= 1 -> "A"
+                starsEarned >= 1 -> "B"
+                else -> "C"
+            }
+            addFloatingLabel(level.goal.x + 0.5f, level.goal.y - 0.5f, "رتبه $rank  +$bonusScore", Color(0xFFFFE066))
             mode = if (level.levelNumber >= LevelGenerator.TOTAL_LEVELS) {
                 GameMode.ALL_CLEAR
             } else {
