@@ -67,6 +67,34 @@ class GameLogicUnitTest {
         assertTrue("Double jump should carry player higher", engine.player.y < midY - 0.5f)
     }
 
+
+    @Test
+    fun releasingJumpCutsUpwardVelocityOnlyOnce() {
+        val engine = GameEngine()
+        engine.loadLevel(1)
+        repeat(30) {
+            engine.step(0.016f, ControlInput(), 16f, 12f)
+        }
+        assertTrue("Player should be grounded before jump", engine.player.grounded)
+
+        engine.step(
+            0.016f,
+            ControlInput(jumpHeld = true, jumpPressedEdge = true),
+            16f,
+            12f
+        )
+        repeat(5) {
+            engine.step(0.016f, ControlInput(jumpHeld = true), 16f, 12f)
+        }
+        assertTrue("Held jump should still be rising", engine.player.vy < -5.0f)
+
+        engine.step(0.016f, ControlInput(jumpHeld = false), 16f, 12f)
+        assertTrue(
+            "Releasing jump should shorten the jump without reversing it",
+            engine.player.vy in -6.0f..0.0f
+        )
+    }
+
     @Test
     fun unlimitedLivesRespawnsInsteadOfGameOver() {
         val engine = GameEngine()
