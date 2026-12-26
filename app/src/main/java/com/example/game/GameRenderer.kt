@@ -246,6 +246,24 @@ object GameRenderer {
             viewH = viewH
         )
 
+        // Distant floating islands create another parallax layer and make the world feel deeper.
+        for (i in 0..3) {
+            val islandW = viewW * (0.075f + (i % 2) * 0.025f)
+            val islandX = ((i * viewW * 0.31f - camX * 18f + viewW * 2f) % (viewW * 1.35f)) - islandW
+            val islandY = viewH * (0.57f + (i % 2) * 0.055f)
+            drawOval(
+                color = biome.nearHill.copy(alpha = 0.30f),
+                topLeft = Offset(islandX, islandY),
+                size = Size(islandW, viewH * 0.025f)
+            )
+            drawRoundRect(
+                color = biome.farMountain.copy(alpha = 0.38f),
+                topLeft = Offset(islandX + islandW * 0.22f, islandY - viewH * 0.045f),
+                size = Size(islandW * 0.56f, viewH * 0.05f),
+                cornerRadius = CornerRadius(viewH * 0.035f)
+            )
+        }
+
         // Near lush rolling hills
         drawWaveHills(
             color = biome.nearHill.copy(alpha = 0.72f),
@@ -654,6 +672,15 @@ object GameRenderer {
                 cornerRadius = CornerRadius(w * 0.26f)
             )
 
+            // Warm face layer, framed by the cap and side hair.
+            drawOval(
+                color = Color(0xFFFFD6A5),
+                topLeft = Offset(cx - w * 0.27f, bottomY - h * 0.61f),
+                size = Size(w * 0.54f, h * 0.34f)
+            )
+            drawOval(Color(0xFF92400E), Offset(cx - w * 0.34f, bottomY - h * 0.60f), Size(w * 0.13f, h * 0.25f))
+            drawOval(Color(0xFF92400E), Offset(cx + w * 0.21f, bottomY - h * 0.60f), Size(w * 0.13f, h * 0.25f))
+
             // Gloves / arms
             drawCircle(skin.gloveColor, w * 0.14f, Offset(cx - w * 0.36f - runSwing * 0.5f, bottomY - h * 0.38f))
             drawCircle(skin.gloveColor, w * 0.14f, Offset(cx + w * 0.36f + runSwing * 0.5f, bottomY - h * 0.38f))
@@ -669,6 +696,19 @@ object GameRenderer {
                 topLeft = Offset(cx - w * 0.56f, capTop),
                 size = Size(w * 1.12f, h * 0.88f)
             )
+            // A clear cap brim gives the hero a more classic platform-adventure silhouette.
+            drawRoundRect(
+                color = capColor.copy(red = (capColor.red * 0.78f).coerceIn(0f, 1f)),
+                topLeft = Offset(cx - w * 0.52f, bottomY - h * 0.66f),
+                size = Size(w * 1.04f, h * 0.12f),
+                cornerRadius = CornerRadius(h * 0.08f)
+            )
+            // Signature badge on the cap.
+            drawCircle(Color(0xFFFFF7ED), w * 0.14f, Offset(cx + w * 0.08f, capTop + h * 0.42f))
+            labelPaint.textSize = h * 0.20f
+            labelPaint.color = android.graphics.Color.rgb(185, 28, 28)
+            drawContext.canvas.nativeCanvas.drawText("M", cx + w * 0.08f, capTop + h * 0.49f, labelPaint)
+
             // Rim shade
             drawOval(
                 color = Color.Black.copy(alpha = 0.14f),
@@ -691,6 +731,10 @@ object GameRenderer {
                 drawCircle(Color.White, w * 0.036f, Offset(cx + w * 0.04f, bottomY - h * 0.45f))
                 drawCircle(Color.White, w * 0.036f, Offset(cx + w * 0.24f, bottomY - h * 0.45f))
             }
+            // Soft nose and curled moustache add expression without changing hitboxes.
+            drawOval(Color(0xFFF59E0B), Offset(cx + w * 0.08f, bottomY - h * 0.39f), Size(w * 0.16f, h * 0.10f))
+            drawOval(Color(0xFF78350F), Offset(cx - w * 0.04f, bottomY - h * 0.36f), Size(w * 0.19f, h * 0.075f))
+            drawOval(Color(0xFF78350F), Offset(cx + w * 0.10f, bottomY - h * 0.36f), Size(w * 0.19f, h * 0.075f))
             // Rosy cheek & smile
             drawCircle(Color(0xFFFB7185).copy(alpha = 0.55f), w * 0.06f, Offset(cx + w * 0.26f, bottomY - h * 0.33f))
             drawArc(
