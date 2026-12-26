@@ -148,6 +148,7 @@ object LevelGenerator {
         val worldIdx = ((levelNumber - 1) / 10) + 1
         val stageInWorld = ((levelNumber - 1) % 10) + 1 // 1..9
         val rng = Random(levelNumber * 7919 + worldIdx * 101)
+        val blueprint = StageBlueprint.forLevel(levelNumber, rng)
 
         val platforms = mutableListOf<Platform>()
         val spikes = mutableListOf<SpikeHazard>()
@@ -183,7 +184,7 @@ object LevelGenerator {
         )
         cursorX += startRunWidth
 
-        val segmentCount = (5 + (worldIdx / 2) + (stageInWorld / 3)).coerceIn(5, 9)
+        val segmentCount = blueprint.segmentCount
         val checkpointSegment = segmentCount / 2
         val starSegments = setOf(1, checkpointSegment, segmentCount - 1).take(3).toMutableList()
         var starsPlaced = 0
@@ -209,7 +210,7 @@ object LevelGenerator {
                 cursorX += restW
             }
 
-            val pattern = (levelNumber * 3 + seg * 7 + rng.nextInt(10)) % 10
+            val pattern = blueprint.patternAt(seg, rng)
             val gap = (1.8f + rng.nextFloat() * (1.0f + worldIdx * 0.08f)).coerceAtMost(3.4f)
 
             when (pattern) {
