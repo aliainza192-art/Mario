@@ -135,32 +135,43 @@ class SoundEngine {
         }
     }
 
-    fun startMusic(worldIndex: Int = 1, isBoss: Boolean = false) {
+    fun startMusic(worldIndex: Int = 1, isBoss: Boolean = false, levelNumber: Int = 1) {
         if (!musicEnabled) return
         stopMusic()
+
+        // Nine original chiptune themes, one for each regular stage slot.
+        // Each world transposes the theme slightly; boss stages get their own darker motif.
+        val stageThemes = listOf(
+            listOf(392f, 523.3f, 659.3f, 784f, 659.3f, 523.3f, 440f, 523.3f, 587.3f, 659.3f, 784f, 880f, 784f, 659.3f, 523.3f, 0f),
+            listOf(330f, 392f, 494f, 587.3f, 494f, 392f, 330f, 294f, 392f, 494f, 587.3f, 659.3f, 587.3f, 494f, 392f, 0f),
+            listOf(440f, 554.4f, 659.3f, 880f, 784f, 659.3f, 554.4f, 440f, 494f, 659.3f, 784f, 988f, 880f, 784f, 659.3f, 0f),
+            listOf(392f, 493.9f, 587.3f, 698.5f, 587.3f, 493.9f, 392f, 349.2f, 440f, 587.3f, 698.5f, 784f, 698.5f, 587.3f, 493.9f, 0f),
+            listOf(523.3f, 659.3f, 784f, 1046.5f, 784f, 659.3f, 587.3f, 523.3f, 659.3f, 784f, 880f, 1046.5f, 880f, 784f, 659.3f, 0f),
+            listOf(349.2f, 440f, 523.3f, 698.5f, 659.3f, 523.3f, 440f, 349.2f, 392f, 523.3f, 659.3f, 784f, 659.3f, 523.3f, 440f, 0f),
+            listOf(392f, 466.2f, 587.3f, 698.5f, 587.3f, 466.2f, 392f, 311.1f, 349.2f, 466.2f, 587.3f, 698.5f, 659.3f, 587.3f, 466.2f, 0f),
+            listOf(440f, 523.3f, 659.3f, 784f, 880f, 784f, 659.3f, 523.3f, 494f, 587.3f, 698.5f, 880f, 784f, 698.5f, 587.3f, 0f),
+            listOf(293.7f, 392f, 493.9f, 587.3f, 698.5f, 587.3f, 493.9f, 392f, 349.2f, 440f, 523.3f, 659.3f, 587.3f, 523.3f, 440f, 0f)
+        )
         val melody = if (isBoss) {
             listOf(196f, 233.1f, 261.6f, 233.1f, 196f, 174.6f, 196f, 293.7f, 261.6f, 233.1f, 220f, 196f)
         } else {
-            val shift = when ((worldIndex - 1) % 4) {
+            val stage = ((levelNumber - 1) % 10).coerceIn(0, 8)
+            val worldShift = when ((worldIndex - 1) % 5) {
                 0 -> 1.0f
-                1 -> 1.122f
-                2 -> 0.891f
-                else -> 1.059f
+                1 -> 1.059f
+                2 -> 0.944f
+                3 -> 1.122f
+                else -> 0.891f
             }
-            listOf(
-                392f, 523.3f, 659.3f, 523.3f,
-                587.3f, 493.9f, 392f, 0f,
-                440f, 523.3f, 659.3f, 784f,
-                659.3f, 587.3f, 523.3f, 0f
-            ).map { it * shift }
+            stageThemes[stage].map { it * worldShift }
         }
-        val stepMs = if (isBoss) 190L else 240L
+        val stepMs = if (isBoss) 185L else 205L
         musicJob = scope.launch {
             var idx = 0
             while (isActive && musicEnabled) {
                 val freq = melody[idx % melody.size]
                 if (freq > 1f) {
-                    playToneBlocking(freq, (stepMs * 0.72f).toInt(), if (isBoss) 0.055f else 0.048f, WaveType.TRIANGLE)
+                    playToneBlocking(freq, (stepMs * 0.72f).toInt(), if (isBoss) 0.065f else 0.060f, WaveType.TRIANGLE)
                 }
                 delay(if (freq > 1f) (stepMs * 0.28f).toLong() else stepMs)
                 idx++
