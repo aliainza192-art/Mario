@@ -209,7 +209,21 @@ object LevelGenerator {
                 cursorX += restW
             }
 
-            val pattern = (levelNumber + seg * 3 + rng.nextInt(3)) % 6
+            // Nine hand-authored route recipes: every stage gets a different obstacle order.
+            // World rotation keeps the same stage number from repeating in later worlds.
+            val stageLayouts = listOf(
+                intArrayOf(0, 1, 2, 3, 4, 5, 6, 7, 8),
+                intArrayOf(1, 3, 5, 7, 0, 2, 4, 6, 8),
+                intArrayOf(2, 4, 6, 8, 1, 3, 5, 7, 0),
+                intArrayOf(3, 6, 0, 4, 7, 1, 5, 8, 2),
+                intArrayOf(4, 7, 1, 5, 8, 2, 6, 0, 3),
+                intArrayOf(5, 8, 2, 6, 0, 3, 7, 1, 4),
+                intArrayOf(6, 0, 3, 7, 1, 4, 8, 2, 5),
+                intArrayOf(7, 1, 4, 8, 2, 5, 0, 3, 6),
+                intArrayOf(8, 2, 5, 0, 3, 6, 1, 4, 7)
+            )
+            val layoutIndex = (stageInWorld - 1 + worldIdx - 1) % stageLayouts.size
+            val pattern = stageLayouts[layoutIndex][seg % 9]
             val gap = (1.8f + rng.nextFloat() * (1.0f + worldIdx * 0.08f)).coerceAtMost(3.4f)
 
             when (pattern) {
@@ -338,6 +352,72 @@ object LevelGenerator {
                     // Enemy past pipe 2
                     enemies += spawnEnemy(nextEnemyId++, pickEnemyKind(worldIdx, rng, allowFlying = true), cursorX + 9.4f, GROUND_Y, cursorX + 8.3f, cursorX + segW - 1.1f, worldIdx)
                     cursorX += segW
+                }
+
+                6 -> {
+                    // Zig-zag stepping-stone ravine: alternating heights and narrow landings.
+                    val startX = cursorX
+                    platforms += Platform(nextId++, startX, GROUND_Y, 2.8f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    cursorX += 3.2f
+                    for (step in 0..3) {
+                        val lift = if (step % 2 == 0) 0.9f else 1.75f
+                        val width = if (step == 2) 2.7f else 2.25f
+                        platforms += Platform(nextId++, cursorX, GROUND_Y - lift, width, 0.72f, PlatformStyle.FLOATING_STONE)
+                        coins += CoinPickup(cursorX + width * 0.5f, GROUND_Y - lift - 1.15f, phase = step * 0.42f)
+                        if (step == 1 && starsPlaced < 3) {
+                            stars += StarPickup(starsPlaced++, cursorX + width * 0.5f, GROUND_Y - lift - 2.25f, phase = 1.2f)
+                        }
+                        cursorX += width + 1.05f
+                    }
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, 3.4f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    cursorX += 3.4f
+                    if (rng.nextFloat() < 0.55f) {
+                        enemies += spawnEnemy(nextEnemyId++, EnemyKind.SKY_WING, startX + 5.0f, GROUND_Y, startX + 3.0f, cursorX - 0.8f, worldIdx)
+                    }
+                }
+
+                7 -> {
+                    // Spike corridor with overhead safe ledges and a clear jump rhythm.
+                    cursorX += gap * 0.55f
+                    val segW = 12.5f
+                    val startX = cursorX
+                    platforms += Platform(nextId++, startX, GROUND_Y, segW, 4.0f, PlatformStyle.SOLID_GROUND)
+                    spikes += SpikeHazard(x = startX + 3.0f, y = GROUND_Y - 0.52f, w = 1.45f)
+                    spikes += SpikeHazard(x = startX + 7.6f, y = GROUND_Y - 0.52f, w = 1.65f)
+                    platforms += Platform(nextId++, startX + 2.2f, GROUND_Y - 2.65f, 3.0f, 0.7f, PlatformStyle.FLOATING_STONE)
+                    platforms += Platform(nextId++, startX + 6.7f, GROUND_Y - 2.85f, 3.4f, 0.7f, PlatformStyle.FLOATING_STONE)
+                    for (k in 0..4) {
+                        coins += CoinPickup(startX + 2.5f + k * 1.55f, GROUND_Y - 3.65f - (k % 2) * 0.35f, phase = k * 0.32f)
+                    }
+                    if (starsPlaced < 3) stars += StarPickup(starsPlaced++, startX + 8.2f, GROUND_Y - 4.15f, phase = 0.9f)
+                    if (worldIdx >= 3) {
+                        enemies += spawnEnemy(nextEnemyId++, EnemyKind.SHELL_BEETLE, startX + 10.5f, GROUND_Y, startX + 9.5f, startX + segW - 0.5f, worldIdx)
+                    }
+                    cursorX += segW
+                }
+
+                8 -> {
+                    // Lift-and-drop route: ride a vertical platform, then sprint across crumbling tiles.
+                    val startX = cursorX
+                    platforms += Platform(nextId++, startX, GROUND_Y, 3.2f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    springs += SpringPad(x = startX + 2.35f, y = GROUND_Y - 0.45f)
+                    val liftX = startX + 4.0f
+                    platforms += Platform(
+                        id = nextId++, x = liftX, y = GROUND_Y - 2.0f, w = 2.8f, h = 0.72f,
+                        style = PlatformStyle.MOVING_VERTICAL, moveRange = 1.7f,
+                        moveSpeed = 1.45f + worldIdx * 0.07f, movePhase = rng.nextFloat() * PI.toFloat()
+                    )
+                    coins += CoinPickup(liftX + 1.35f, GROUND_Y - 4.1f, phase = 0.4f)
+                    if (starsPlaced < 3) stars += StarPickup(starsPlaced++, liftX + 1.35f, GROUND_Y - 5.0f, phase = 1.6f)
+                    cursorX = liftX + 3.8f
+                    for (tile in 0..2) {
+                        platforms += Platform(nextId++, cursorX, GROUND_Y - (tile % 2) * 0.65f, 2.0f, 0.72f, PlatformStyle.CRUMBLING)
+                        coins += CoinPickup(cursorX + 1.0f, GROUND_Y - 1.8f - (tile % 2) * 0.65f, phase = tile * 0.5f)
+                        cursorX += 2.65f
+                    }
+                    platforms += Platform(nextId++, cursorX, GROUND_Y, 4.2f, 4.0f, PlatformStyle.SOLID_GROUND)
+                    enemies += spawnEnemy(nextEnemyId++, EnemyKind.SPRING_SLIME, cursorX + 2.2f, GROUND_Y, cursorX + 0.4f, cursorX + 3.7f, worldIdx)
+                    cursorX += 4.2f
                 }
 
                 else -> {
