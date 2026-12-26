@@ -505,10 +505,10 @@ class GameEngine(
                     addFloatingLabel(plat.x + 0.5f, plat.y - 0.5f, "+5", Color(0xFFFFE066))
                 }
                 BlockReward.POWER_UP -> {
-                    val kind = if (player.powerState == PowerState.NORMAL) {
-                        PowerUpKind.MUSHROOM_BIG
-                    } else {
-                        PowerUpKind.FIRE_FLOWER
+                    val kind = when {
+                        level.worldIndex >= 3 && rng.nextFloat() < 0.22f -> PowerUpKind.ICE_FLOWER
+                        player.powerState == PowerState.NORMAL -> PowerUpKind.MUSHROOM_BIG
+                        else -> PowerUpKind.FIRE_FLOWER
                     }
                     level.powerUps += PowerUpPickup(
                         x = plat.x + 0.1f,
@@ -796,10 +796,10 @@ class GameEngine(
         if (boss.dropCooldown <= 0f) {
             boss.dropCooldown = if (boss.phase == 3) 7.5f else 10.5f
             val dropX = (4.5f + rng.nextFloat() * (level.width - 9f))
-            val kind = if (player.powerState == PowerState.FIRE && rng.nextFloat() < 0.45f) {
-                PowerUpKind.STAR_SHIELD
-            } else {
-                PowerUpKind.FIRE_FLOWER
+            val kind = when {
+                level.worldIndex >= 6 && rng.nextFloat() < 0.30f -> PowerUpKind.ICE_FLOWER
+                player.powerState != PowerState.NORMAL && rng.nextFloat() < 0.45f -> PowerUpKind.STAR_SHIELD
+                else -> PowerUpKind.FIRE_FLOWER
             }
             level.powerUps += PowerUpPickup(
                 x = dropX,
@@ -895,26 +895,45 @@ class GameEngine(
             BossAction.VOLLEY -> {
                 boss.telegraphTimer -= dt
                 if (boss.telegraphTimer <= 0f) {
-                    val count = when (boss.phase) {
-                        1 -> 1
-                        2 -> 2
-                        else -> 3
+                    val count = when (boss.kind) {
+                        BossKind.SHADOW_OWL, BossKind.STORM_BARON, BossKind.EMPEROR_WYRM -> boss.phase + 2
+                        BossKind.DUNE_SCORPION, BossKind.VENOM_TOAD -> boss.phase + 1
+                        else -> boss.phase
                     }
                     val cx = boss.x + boss.w * 0.5f
                     val cy = boss.y + boss.h * 0.45f
                     val dirSign = if (boss.facingRight) 1f else -1f
                     for (i in 0 until count) {
-                        val spreadVy = (i - (count - 1) * 0.5f) * 2.2f
+                        val centered = i - (count - 1) * 0.5f
+                        val spreadVy = when (boss.kind) {
+                            BossKind.SHADOW_OWL -> 1.2f + i * 1.45f
+                            BossKind.DUNE_SCORPION -> centered * 0.55f
+                            BossKind.STORM_BARON -> centered * 3.0f
+                            BossKind.FROST_YETI -> if (i % 2 == 0) 0.35f else 1.6f
+                            BossKind.VENOM_TOAD -> 1.8f + i * 0.75f
+                            BossKind.EMPEROR_WYRM -> centered * 3.8f
+                            else -> centered * 2.2f
+                        }
+                        val projectileSpeed = when (boss.kind) {
+                            BossKind.IRON_TITAN, BossKind.RUBY_GOLEM -> 5.6f + boss.phase * 0.55f
+                            BossKind.STORM_BARON, BossKind.EMPEROR_WYRM -> 7.6f + boss.phase * 0.9f
+                            else -> 6.8f + boss.phase * 0.7f
+                        }
                         projectiles += Projectile(
                             x = cx,
                             y = cy,
-                            vx = dirSign * (6.8f + boss.phase * 0.7f),
+                            vx = dirSign * projectileSpeed,
                             vy = spreadVy,
                             fromPlayer = false,
-                            radius = 0.28f,
+                            radius = if (boss.kind == BossKind.IRON_TITAN) 0.36f else 0.28f,
                             life = 3.2f,
                             bounces = 0,
-                            color = level.biome.accent
+                            color = when (boss.kind) {
+                                BossKind.FROST_YETI -> Color(0xFF67E8F9)
+                                BossKind.VENOM_TOAD -> Color(0xFFA3E635)
+                                BossKind.STORM_BARON -> Color(0xFF93C5FD)
+                                else -> level.biome.accent
+                            }
                         )
                     }
                     boss.actionState = BossAction.PATROL
