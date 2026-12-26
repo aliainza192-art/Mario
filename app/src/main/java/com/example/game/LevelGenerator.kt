@@ -453,6 +453,32 @@ object LevelGenerator {
             stars += StarPickup(starsPlaced++, sx, sy, phase = starsPlaced * 0.7f)
         }
 
+        // Optional sky-cache route: a spring launches the player to a high reward island.
+        // It is deliberately placed before the finish runway so it never blocks the main route.
+        val cacheBaseX = cursorX + 0.6f
+        platforms += Platform(nextId++, cacheBaseX, GROUND_Y, 2.8f, 4.0f, PlatformStyle.SOLID_GROUND)
+        springs += SpringPad(x = cacheBaseX + 1.0f, y = GROUND_Y - 0.45f)
+        val cacheIslandX = cacheBaseX + 3.1f
+        platforms += Platform(nextId++, cacheIslandX, GROUND_Y - 4.35f, 4.8f, 0.72f, PlatformStyle.FLOATING_STONE)
+        for (cacheCoin in 0..4) {
+            coins += CoinPickup(
+                x = cacheIslandX + 0.45f + cacheCoin * 0.92f,
+                y = GROUND_Y - 5.35f - (cacheCoin % 2) * 0.35f,
+                phase = cacheCoin * 0.28f,
+                value = 2
+            )
+        }
+        platforms += Platform(
+            id = nextId++,
+            x = cacheIslandX + 1.85f,
+            y = GROUND_Y - 6.0f,
+            w = 1.0f,
+            h = 1.0f,
+            style = PlatformStyle.QUESTION_BLOCK,
+            reward = BlockReward.STAR_SHIELD
+        )
+        cursorX = cacheIslandX + 5.0f
+
         // Grand victory runway with staircase & Portal Castle
         cursorX += 1.6f
         val endW = 12.0f
