@@ -2,6 +2,8 @@ name: Build Mario APK
 
 on:
   push:
+    branches: [main, visual-upgrade-2026-12]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 
