@@ -9,6 +9,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -811,18 +812,24 @@ private fun HoldActionButton(
             .clip(CircleShape)
             .background(if (pressed) activeColor else baseColor)
             .border(2.dp, Color.White.copy(alpha = if (pressed) 0.75f else 0.25f), CircleShape)
-            .pointerInput(Unit) {
+            .pointerInput(onPressedChange) {
                 awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    onPressedChange(true)
                     try {
                         while (true) {
                             val event = awaitPointerEvent()
-                            val anyPressed = event.changes.any { it.pressed }
-                            event.changes.forEach { it.consume() }
-                            onPressedChange(anyPressed)
-                            if (!anyPressed) break
+                            val tracked = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (!tracked.pressed) {
+                                tracked.consume()
+                                break
+                            }
+                            tracked.consume()
                         }
                     } finally {
-                        // Prevent stuck jump/dash/fire buttons after interrupted gestures.
+                        // Track only this button's finger; another finger elsewhere must
+                        // never keep Jump/Dash/Fire stuck after its own finger is lifted.
                         onPressedChange(false)
                     }
                 }

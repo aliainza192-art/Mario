@@ -82,11 +82,12 @@ class GameEngine(
         private const val DASH_DURATION = 0.16f
         private const val DASH_COOLDOWN = 0.75f
         private const val GROUND_ACCEL = 52f
-        private const val AIR_ACCEL = 34f
-        private const val GROUND_FRICTION = 44f
-        private const val AIR_FRICTION = 14f
+        private const val AIR_ACCEL = 42f
+        private const val GROUND_FRICTION = 58f
+        private const val AIR_FRICTION = 26f
         private const val JUMP_VELOCITY = -12.6f
         private const val DOUBLE_JUMP_VELOCITY = -11.4f
+        private const val JUMP_CUT_VELOCITY = -5.0f
         private const val SPRING_VELOCITY = -17.6f
         private const val STOMP_BOUNCE = -11.0f
         private const val COYOTE_TIME = 0.13f
@@ -172,6 +173,7 @@ class GameEngine(
 
         val clampedDt = rawDt.coerceIn(0f, 0.033f)
         val jumpEdge = input.jumpPressedEdge || (input.jumpHeld && !prevJumpHeld)
+        val jumpReleaseEdge = !input.jumpHeld && prevJumpHeld
         val dashEdge = input.dashPressed && !prevDashHeld
         val fireEdge = input.firePressed && !prevFireHeld
         prevJumpHeld = input.jumpHeld
@@ -193,6 +195,7 @@ class GameEngine(
                 dt = subDt,
                 input = input,
                 jumpEdge = if (stepIndex == 0) jumpEdge else false,
+                jumpReleaseEdge = if (stepIndex == 0) jumpReleaseEdge else false,
                 dashEdge = if (stepIndex == 0) dashEdge else false,
                 fireEdge = if (stepIndex == 0) fireEdge else false
             )
@@ -205,6 +208,7 @@ class GameEngine(
         dt: Float,
         input: ControlInput,
         jumpEdge: Boolean,
+        jumpReleaseEdge: Boolean,
         dashEdge: Boolean,
         fireEdge: Boolean
     ) {
@@ -268,7 +272,7 @@ class GameEngine(
         }
 
         updatePlayerTimers(dt, jumpEdge)
-        updatePlayerMovement(dt, input, dashEdge, fireEdge)
+        updatePlayerMovement(dt, input, jumpReleaseEdge, dashEdge, fireEdge)
         resolvePlayerCollisions()
         updateSprings(dt)
         updateCheckpoints(dt)
@@ -308,7 +312,13 @@ class GameEngine(
         }
     }
 
-    private fun updatePlayerMovement(dt: Float, input: ControlInput, dashEdge: Boolean, fireEdge: Boolean) {
+    private fun updatePlayerMovement(
+        dt: Float,
+        input: ControlInput,
+        jumpReleaseEdge: Boolean,
+        dashEdge: Boolean,
+        fireEdge: Boolean
+    ) {
         val dir = (if (input.right) 1f else 0f) - (if (input.left) 1f else 0f)
         if (dir > 0f) player.facingRight = true
         if (dir < 0f) player.facingRight = false
@@ -327,11 +337,16 @@ class GameEngine(
         }
 
         if (player.dashTimer > 0f) {
-            player.dashTimer -= dt
+            player.dashTimer = (player.dashTimer - dt).coerceAtLeast(0f)
             afterImageTimer -= dt
             if (afterImageTimer <= 0f) {
                 afterImageTimer = 0.03f
                 afterImages += AfterImage(player.x, player.y, player.w, player.h, 0.22f, 0.22f)
+            }
+            if (player.dashTimer == 0f) {
+                // Keep a short burst of momentum, but don't let dash launch the player
+                // uncontrollably across the next platform.
+                player.vx = player.vx.coerceIn(-MOVE_SPEED * 1.18f, MOVE_SPEED * 1.18f)
             }
         } else {
             val targetVx = dir * MOVE_SPEED
@@ -385,9 +400,10 @@ class GameEngine(
             }
         }
 
-        // Variable jump height cut when player releases jump while rising
-        if (!input.jumpHeld && player.vy < -4.2f && player.dashTimer <= 0f) {
-            player.vy *= 0.88f
+        // Cut the jump once on button release. The previous implementation multiplied
+        // upward velocity every frame, making jumps weak and inconsistent.
+        if (jumpReleaseEdge && player.vy < JUMP_CUT_VELOCITY && player.dashTimer <= 0f) {
+            player.vy = JUMP_CUT_VELOCITY
         }
 
         // Apply gravity
