@@ -425,6 +425,11 @@ fun GameScreen(
                 hud.isBossLevel -> stringResource(id = R.string.label_boss_defeated)
                 else -> stringResource(id = R.string.label_level_complete)
             }
+            val levelRank = when {
+                earnedStars == 3 && hud.respawnsThisLevel == 0 && hud.elapsedSeconds < 90 -> "S"
+                earnedStars >= 2 && hud.respawnsThisLevel <= 1 -> "A"
+                else -> "B"
+            }
             OverlayModal(title = titleText, accent = CoinGold) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     for (s in 1..3) {
@@ -436,6 +441,16 @@ fun GameScreen(
                         )
                     }
                 }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "رتبه مرحله: $levelRank",
+                    color = when (levelRank) {
+                        "S" -> Color(0xFFFFD54F)
+                        "A" -> EmeraldGlow
+                        else -> Color(0xFF93C5FD)
+                    },
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+                )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
