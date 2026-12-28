@@ -30,7 +30,7 @@ object GameRenderer {
 
         fun toSrgb(channel: Float): Float =
             if (channel <= 0.0031308f) channel * 12.92f
-            else 1.055f * kotlin.math.pow(channel, 1f / 2.4f) - 0.055f
+            else 1.055f * Math.pow(channel.toDouble(), 1.0 / 2.4).toFloat() - 0.055f
 
         fun curve(channel: Float): Float {
             val x = toLinear(channel).coerceAtLeast(0f) * 1.08f
