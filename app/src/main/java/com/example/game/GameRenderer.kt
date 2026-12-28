@@ -21,6 +21,27 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 object GameRenderer {
+    // ACES fitted filmic curve, evaluated in linear light and returned in sRGB.
+    // This compresses bright highlights while retaining shadow and mid-tone separation.
+    private fun acesFilmic(color: Color): Color {
+        fun toLinear(channel: Float): Float =
+            if (channel <= 0.04045f) channel / 12.92f
+            else ((channel + 0.055f) / 1.055f).let { it * it * it }
+
+        fun toSrgb(channel: Float): Float =
+            if (channel <= 0.0031308f) channel * 12.92f
+            else 1.055f * kotlin.math.pow(channel, 1f / 2.4f) - 0.055f
+
+        fun curve(channel: Float): Float {
+            val x = toLinear(channel).coerceAtLeast(0f) * 1.08f
+            val mapped = (x * (2.51f * x + 0.03f)) /
+                (x * (2.43f * x + 0.59f) + 0.14f)
+            return toSrgb(mapped.coerceIn(0f, 1f)).coerceIn(0f, 1f)
+        }
+
+        return Color(curve(color.red), curve(color.green), curve(color.blue), color.alpha)
+    }
+
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
@@ -184,7 +205,7 @@ object GameRenderer {
     ) {
         drawRect(
             brush = Brush.verticalGradient(
-                colors = listOf(biome.skyTop, biome.skyMid, biome.skyBottom),
+                colors = listOf(acesFilmic(biome.skyTop), acesFilmic(biome.skyMid), acesFilmic(biome.skyBottom)),
                 startY = 0f,
                 endY = viewH
             )
@@ -195,8 +216,8 @@ object GameRenderer {
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    biome.sunColor.copy(alpha = 0.85f),
-                    biome.sunColor.copy(alpha = 0.25f),
+                    acesFilmic(biome.sunColor).copy(alpha = 0.85f),
+                    acesFilmic(biome.sunColor).copy(alpha = 0.25f),
                     Color.Transparent
                 ),
                 center = sunCenter,
@@ -206,7 +227,7 @@ object GameRenderer {
             center = sunCenter
         )
         drawCircle(
-            color = biome.sunColor.copy(alpha = 0.92f),
+            color = acesFilmic(biome.sunColor).copy(alpha = 0.92f),
             radius = viewH * 0.068f,
             center = sunCenter
         )
@@ -268,7 +289,7 @@ object GameRenderer {
 
         // Far mountain silhouette layer
         drawWaveHills(
-            color = biome.farMountain.copy(alpha = 0.55f),
+            color = acesFilmic(biome.farMountain).copy(alpha = 0.55f),
             baseY = viewH * 0.64f,
             amplitude = viewH * 0.11f,
             freq = 0.0045f,
@@ -279,7 +300,7 @@ object GameRenderer {
 
         // Near lush rolling hills
         drawWaveHills(
-            color = biome.nearHill.copy(alpha = 0.72f),
+            color = acesFilmic(biome.nearHill).copy(alpha = 0.72f),
             baseY = viewH * 0.76f,
             amplitude = viewH * 0.07f,
             freq = 0.0072f,
@@ -350,7 +371,7 @@ object GameRenderer {
             AmbientType.FIREFLIES -> Color(0xFFBEF264).copy(alpha = 0.7f)
             AmbientType.CRYSTAL_DUST -> Color(0xFFF472B6).copy(alpha = 0.6f)
             AmbientType.SPORES -> Color(0xFFE879F9).copy(alpha = 0.55f)
-            else -> biome.accent.copy(alpha = 0.48f)
+            else -> acesFilmic(biome.accent).copy(alpha = 0.48f)
         }
         for (i in 0 until count) {
             val seed = i * 97.3f
@@ -375,7 +396,7 @@ object GameRenderer {
             PlatformStyle.SOLID_GROUND -> {
                 drawRect(
                     brush = Brush.verticalGradient(
-                        colors = listOf(biome.tileBody, biome.tileBodyDark),
+                        colors = listOf(acesFilmic(biome.tileBody), acesFilmic(biome.tileBodyDark)),
                         startY = y,
                         endY = y + h
                     ),
@@ -385,7 +406,7 @@ object GameRenderer {
                 // Lush beveled top turf / ice / sand / lava rim
                 val capH = minOf(tilePx * 0.34f, h * 0.4f)
                 val industrialAsphalt = biome.worldIndex == 9
-                val surfaceColor = if (industrialAsphalt) Color(0xFF45484D) else biome.tileTop
+                val surfaceColor = if (industrialAsphalt) Color(0xFF45484D) else acesFilmic(biome.tileTop)
                 drawRoundRect(
                     color = surfaceColor,
                     topLeft = Offset(x - 1f, y),
@@ -445,11 +466,11 @@ object GameRenderer {
                 val bodyColor = when (plat.style) {
                     PlatformStyle.MOVING_HORIZONTAL, PlatformStyle.MOVING_VERTICAL -> Color(0xFF0EA5E9)
                     PlatformStyle.CRUMBLING -> Color(0xFFD97706)
-                    else -> biome.tileBody
+                    else -> acesFilmic(biome.tileBody)
                 }
                 drawRoundRect(
                     brush = Brush.verticalGradient(
-                        colors = listOf(bodyColor.copy(alpha = alpha), biome.tileBodyDark.copy(alpha = alpha)),
+                        colors = listOf(bodyColor.copy(alpha = alpha), acesFilmic(biome.tileBodyDark).copy(alpha = alpha)),
                         startY = y,
                         endY = y + h
                     ),
@@ -460,7 +481,7 @@ object GameRenderer {
                 val topRim = when (plat.style) {
                     PlatformStyle.MOVING_HORIZONTAL, PlatformStyle.MOVING_VERTICAL -> Color(0xFF7DD3FC)
                     PlatformStyle.CRUMBLING -> Color(0xFFFDE68A)
-                    else -> biome.tileTop
+                    else -> acesFilmic(biome.tileTop)
                 }
                 drawRoundRect(
                     color = topRim.copy(alpha = alpha),
@@ -731,7 +752,7 @@ object GameRenderer {
                 if (px < x || px > x + w || py < y || py > y + h) continue
 
                 val topSurface = py < y + tilePx * 0.34f
-                val base = if (topSurface) biome.tileTop else biome.tileBodyDark
+                val base = if (topSurface) biome.tileTop else acesFilmic(biome.tileBodyDark)
                 val light = proceduralValue(gx, gy, platformId + 53) > 0.52f
                 val alpha = if (topSurface) 0.12f else 0.16f
                 val tint = if (light) Color.White else Color.Black
@@ -776,7 +797,7 @@ object GameRenderer {
                 lineTo(sx + spikeW, baseY)
                 close()
             }
-            drawPath(path, biome.hazardColor)
+            drawPath(path, acesFilmic(biome.hazardColor))
             val highlight = Path().apply {
                 moveTo(sx + spikeW * 0.5f, tipY)
                 lineTo(sx + spikeW * 0.65f, baseY)
@@ -1073,8 +1094,8 @@ object GameRenderer {
             }
 
             EnemyKind.FLAME_ORB -> {
-                drawCircle(biome.hazardColor.copy(alpha = 0.35f), w * 0.72f, Offset(cx, cy))
-                drawCircle(biome.hazardColor, w * 0.45f, Offset(cx, cy))
+                drawCircle(acesFilmic(biome.hazardColor).copy(alpha = 0.35f), w * 0.72f, Offset(cx, cy))
+                drawCircle(acesFilmic(biome.hazardColor), w * 0.45f, Offset(cx, cy))
                 drawCircle(Color(0xFFFDE047), w * 0.25f, Offset(cx, cy))
             }
         }
@@ -1199,8 +1220,8 @@ object GameRenderer {
             lineTo(x + w * 0.64f, y + h * 0.18f + breath)
             close()
         }
-        drawPath(leftHorn, biome.accent)
-        drawPath(rightHorn, biome.accent)
+        drawPath(leftHorn, acesFilmic(biome.accent))
+        drawPath(rightHorn, acesFilmic(biome.accent))
 
         // Golden Boss Crown
         val crownPath = Path().apply {
@@ -1264,7 +1285,7 @@ object GameRenderer {
             )
         }
         // Portal door glow + animated swirling energy rings
-        val doorColor = if (goal.unlocked) biome.accent else Color(0xFF0F172A)
+        val doorColor = if (goal.unlocked) acesFilmic(biome.accent) else Color(0xFF0F172A)
         if (goal.unlocked) {
             val pulse = 0.5f + 0.5f * sin(t * 5f)
             drawCircle(
