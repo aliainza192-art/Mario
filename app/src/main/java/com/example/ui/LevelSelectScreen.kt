@@ -128,7 +128,7 @@ fun LevelSelectScreen(
                 Canvas(Modifier.fillMaxSize()) {
                     val rowHeight = 88.dp.toPx()
                     val center = size.width / 2f
-                    val swing = minOf(size.width * .22f, 94.dp.toPx())
+                    val swing = 54.dp.toPx()
                     val path = Path()
                     var y = rowHeight * .5f
                     path.moveTo(center - swing, y)
