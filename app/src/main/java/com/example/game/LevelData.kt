@@ -228,9 +228,9 @@ data class Particle(
     var vy: Float,
     var size: Float,
     var life: Float,
-    val maxLife: Float,
-    val color: Color,
-    val gravityScale: Float = 1f
+    var maxLife: Float,
+    var color: Color,
+    var gravityScale: Float = 1f
 )
 
 data class FloatingLabel(
