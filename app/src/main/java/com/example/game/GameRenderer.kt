@@ -329,8 +329,10 @@ object GameRenderer {
                 )
                 // Lush beveled top turf / ice / sand / lava rim
                 val capH = minOf(tilePx * 0.34f, h * 0.4f)
+                val industrialAsphalt = biome.worldIndex == 9
+                val surfaceColor = if (industrialAsphalt) Color(0xFF45484D) else biome.tileTop
                 drawRoundRect(
-                    color = biome.tileTop,
+                    color = surfaceColor,
                     topLeft = Offset(x - 1f, y),
                     size = Size(w + 2f, capH),
                     cornerRadius = CornerRadius(tilePx * 0.14f)
@@ -343,6 +345,9 @@ object GameRenderer {
                 // Deterministic procedural surface texture: cached in world-space coordinates
                 // so the grain stays still while the camera scrolls and costs no allocations.
                 drawProceduralGroundTexture(x, y, w, h, tilePx, plat.id, biome)
+                if (industrialAsphalt) {
+                    drawAsphaltRoughness(x, y, w, capH, tilePx, plat.id, t)
+                }
 
                 // Subtle repeating tile stone detail
                 val cols = (plat.w / 1.5f).toInt().coerceAtLeast(1)
@@ -553,6 +558,82 @@ object GameRenderer {
             Offset(x + w - tilePx * 0.22f, y + h - tilePx * 0.16f),
             tilePx * 0.055f
         )
+    }
+
+
+    /**
+     * Procedural roughness mask for industrial asphalt.
+     * Dry areas stay granular and matte; low-roughness puddles are dark,
+     * irregular and glossy with restrained moving reflections.
+     */
+    private fun DrawScope.drawAsphaltRoughness(
+        x: Float,
+        y: Float,
+        w: Float,
+        h: Float,
+        tilePx: Float,
+        seed: Int,
+        time: Float
+    ) {
+        if (w < tilePx * 0.7f || h < tilePx * 0.12f) return
+        val cell = (tilePx * 1.15f).coerceAtLeast(10f)
+        val start = kotlin.math.floor(x / cell).toInt()
+        val end = kotlin.math.ceil((x + w) / cell).toInt()
+
+        // Matte asphalt grain: sparse aggregate flecks (high roughness).
+        for (gx in start..end) {
+            val hash = proceduralValue(gx, seed, 1201)
+            val px = gx * cell + cell * (0.16f + proceduralValue(gx, seed, 1207) * 0.68f)
+            if (px < x || px > x + w || hash < 0.24f) continue
+            val py = y + h * (0.22f + proceduralValue(gx, seed, 1213) * 0.58f)
+            val radius = tilePx * (0.018f + proceduralValue(gx, seed, 1217) * 0.025f)
+            drawCircle(Color(0xFFCBD5E1).copy(alpha = 0.16f), radius, Offset(px, py))
+            drawCircle(Color(0xFF111827).copy(alpha = 0.18f), radius * 0.55f, Offset(px + radius, py + radius))
+        }
+
+        // A deterministic low-roughness mask selects a few broad puddles.
+        val puddleSlots = (w / (tilePx * 3.8f)).toInt().coerceIn(1, 4)
+        for (i in 0 until puddleSlots) {
+            if (proceduralValue(i, seed, 1223) < 0.34f) continue
+            val cx = x + tilePx * 0.45f + proceduralValue(i, seed, 1229) * (w - tilePx * 0.9f).coerceAtLeast(0f)
+            val cy = y + h * (0.34f + proceduralValue(i, seed, 1231) * 0.36f)
+            val rx = tilePx * (0.48f + proceduralValue(i, seed, 1237) * 0.78f)
+            val ry = h * (0.16f + proceduralValue(i, seed, 1249) * 0.19f)
+            val bounds = Offset(cx - rx, cy - ry)
+            val puddleSize = Size(rx * 2f, ry * 2f)
+
+            // Dark body separates the wet, smoother surface from rough asphalt.
+            drawOval(Color(0xFF0B1724).copy(alpha = 0.62f), bounds, puddleSize)
+            drawOval(Color(0xFF16445A).copy(alpha = 0.34f),
+                Offset(cx - rx * 0.82f, cy - ry * 0.70f),
+                Size(rx * 1.64f, ry * 1.40f))
+
+            // Broken edge glint gives the puddle a shallow meniscus.
+            drawArc(
+                color = Color(0xFFBAE6FD).copy(alpha = 0.48f),
+                startAngle = 198f,
+                sweepAngle = 142f,
+                useCenter = false,
+                topLeft = Offset(cx - rx * 0.88f, cy - ry * 0.78f),
+                size = Size(rx * 1.76f, ry * 1.56f),
+                style = Stroke(width = tilePx * 0.035f)
+            )
+
+            // Soft elongated specular streaks drift slowly across the wet patch.
+            val drift = ((time * tilePx * 0.10f + i * tilePx * 0.37f) % (rx * 1.15f)) - rx * 0.55f
+            drawRoundRect(
+                color = Color(0xFFE0F2FE).copy(alpha = 0.42f),
+                topLeft = Offset(cx + drift - rx * 0.22f, cy - ry * 0.22f),
+                size = Size(rx * 0.42f, maxOf(1.2f, tilePx * 0.035f)),
+                cornerRadius = CornerRadius(tilePx * 0.03f)
+            )
+            drawRoundRect(
+                color = Color(0xFF7DD3FC).copy(alpha = 0.22f),
+                topLeft = Offset(cx - rx * 0.48f, cy + ry * 0.20f),
+                size = Size(rx * 0.28f, maxOf(1f, tilePx * 0.025f)),
+                cornerRadius = CornerRadius(tilePx * 0.02f)
+            )
+        }
     }
 
     /**
