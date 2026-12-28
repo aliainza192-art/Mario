@@ -57,6 +57,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -103,7 +104,8 @@ fun GameScreen(
     onOpenLevels: () -> Unit
 ) {
     val hud by viewModel.hud.collectAsStateWithLifecycle()
-    val frameTick by viewModel.frameTick.collectAsStateWithLifecycle()
+    // Snapshot state is read only by Canvas, invalidating drawing without recomposing the HUD.
+    val frameTick = remember { mutableLongStateOf(0L) }
     val skin = viewModel.currentSkin()
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -179,6 +181,7 @@ fun GameScreen(
                     viewWWorld = viewWWorld,
                     viewHWorld = viewHWorld
                 )
+                frameTick.longValue++
             }
         }
     }
@@ -201,8 +204,8 @@ fun GameScreen(
                 ) {
                     canvasWidthPx = size.width
                     canvasHeightPx = size.height
-                    // Read frameTick so Compose cleanly redraws at 60fps
-                    @Suppress("UNUSED_EXPRESSION") frameTick
+                    // Read snapshot state in the draw phase: redraw Canvas without recomposing overlays.
+                    @Suppress("UNUSED_EXPRESSION") frameTick.longValue
                     val tilePx = max(28f, size.height / 12.6f)
                     renderWorld(viewModel.engine, skin, tilePx)
                 }
