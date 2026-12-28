@@ -96,6 +96,14 @@ import com.example.ui.theme.MushroomCrimson
 import com.example.ui.theme.SkyCyan
 import com.example.ui.theme.TwilightIndigo
 import kotlin.math.max
+import kotlin.math.min
+
+private fun gameTileSize(width: Float, height: Float, isBossLevel: Boolean): Float {
+    val normal = max(28f, height / 12.6f)
+    // Boss arenas span 26 world units. Fit a wide enough view on narrow phones
+    // so the player and boss remain visible together in portrait orientation.
+    return if (isBossLevel) min(normal, width / 20f).coerceAtLeast(16f) else normal
+}
 
 @Composable
 fun GameScreen(
@@ -163,7 +171,7 @@ fun GameScreen(
                 if (lastNanos == 0L) lastNanos = now
                 val dt = ((now - lastNanos) / 1_000_000_000f).coerceIn(0.001f, 0.033f)
                 lastNanos = now
-                val tilePx = max(28f, canvasHeightPx / 12.6f)
+                val tilePx = gameTileSize(canvasWidthPx, canvasHeightPx, viewModel.engine.level.isBossLevel)
                 val viewWWorld = canvasWidthPx / tilePx
                 val viewHWorld = canvasHeightPx / tilePx
                 val edge = pendingJumpEdge
@@ -206,7 +214,7 @@ fun GameScreen(
                     canvasHeightPx = size.height
                     // Read snapshot state in the draw phase: redraw Canvas without recomposing overlays.
                     @Suppress("UNUSED_EXPRESSION") frameTick.longValue
-                    val tilePx = max(28f, size.height / 12.6f)
+                    val tilePx = gameTileSize(size.width, size.height, viewModel.engine.level.isBossLevel)
                     renderWorld(viewModel.engine, skin, tilePx)
                 }
 
@@ -261,7 +269,7 @@ fun GameScreen(
                         canvasWidthPx = size.width
                         canvasHeightPx = size.height
                         @Suppress("UNUSED_EXPRESSION") frameTick.longValue
-                        val tilePx = max(28f, size.height / 12.6f)
+                        val tilePx = gameTileSize(size.width, size.height, viewModel.engine.level.isBossLevel)
                         renderWorld(viewModel.engine, skin, tilePx)
                     }
 
