@@ -70,68 +70,75 @@ object GameRenderer {
         }) {
             val minVisX = camX - 2.5f
             val maxVisX = camX + viewW / tilePx + 2.5f
+            val minVisY = camY - 2.5f
+            val maxVisY = camY + viewH / tilePx + 2.5f
+            fun outsideView(x: Float, y: Float, w: Float, h: Float): Boolean =
+                x + w < minVisX || x > maxVisX || y + h < minVisY || y > maxVisY
 
             // Background Goal Portal Castle (drawn behind player)
-            drawGoalPortal(level.goal, biome, t, tilePx)
+            if (!outsideView(level.goal.x, level.goal.y, 2.2f, 3.2f)) {
+                drawGoalPortal(level.goal, biome, t, tilePx)
+            }
 
             // Checkpoints
             for (cp in level.checkpoints) {
-                if (cp.x < minVisX || cp.x > maxVisX) continue
+                if (cp.x < minVisX || cp.x > maxVisX || cp.y < minVisY || cp.y > maxVisY) continue
                 drawCheckpoint(cp, t, tilePx)
             }
 
             // Platforms (solid ground, stone, crumbling, moving, bricks, question blocks, pipes)
             for (plat in level.platforms) {
                 if (plat.broken) continue
-                if (plat.x + plat.w < minVisX || plat.x > maxVisX) continue
+                if (outsideView(plat.x, plat.y, plat.w, plat.h)) continue
                 drawPlatform(plat, biome, t, tilePx)
             }
 
             // Spikes
             for (sp in level.spikes) {
-                if (sp.x + sp.w < minVisX || sp.x > maxVisX) continue
+                if (sp.x + sp.w < minVisX || sp.x > maxVisX || sp.y + sp.h < minVisY || sp.y > maxVisY) continue
                 drawSpikes(sp, biome, tilePx)
             }
 
             // Springs
             for (sr in level.springs) {
-                if (sr.x + sr.w < minVisX || sr.x > maxVisX) continue
+                if (sr.x + sr.w < minVisX || sr.x > maxVisX || sr.y + sr.h < minVisY || sr.y > maxVisY) continue
                 drawSpring(sr, tilePx)
             }
 
             // Coins
             for (c in level.coins) {
-                if (c.collected || c.x < minVisX || c.x > maxVisX) continue
+                if (c.collected || outsideView(c.x - 0.5f, c.y - 0.5f, 1f, 1f)) continue
                 drawCoin(c, t, tilePx)
             }
 
             // Stars
             for (s in level.stars) {
-                if (s.collected || s.x < minVisX || s.x > maxVisX) continue
+                if (s.collected || outsideView(s.x - 0.6f, s.y - 0.6f, 1.2f, 1.2f)) continue
                 drawStarPickup(s, t, tilePx)
             }
 
             // PowerUps
             for (pu in level.powerUps) {
-                if (pu.collected) continue
+                if (pu.collected || outsideView(pu.x - 0.6f, pu.y - 0.6f, 1.2f, 1.2f)) continue
                 drawPowerUp(pu, t, tilePx)
             }
 
             // Enemies
             for (e in level.enemies) {
-                if (!e.alive || e.x + e.w < minVisX || e.x > maxVisX) continue
+                if (!e.alive || outsideView(e.x, e.y, e.w, e.h)) continue
                 drawEnemy(e, biome, t, tilePx)
             }
 
             // Boss
             level.boss?.let { boss ->
-                if (!boss.defeated) {
+                if (!boss.defeated && !outsideView(boss.x, boss.y, boss.w, boss.h)) {
                     drawBoss(boss, biome, t, tilePx)
                 }
             }
 
             // Dash afterimages
             for (a in engine.afterImages) {
+                if (outsideView(a.x, a.y, a.w, a.h)) continue
                 val alpha = (a.life / a.maxLife).coerceIn(0f, 1f) * 0.42f
                 drawRoundRect(
                     color = skin.auraColor.copy(alpha = alpha),
@@ -146,11 +153,13 @@ object GameRenderer {
 
             // Projectiles
             for (proj in engine.projectiles) {
+                if (outsideView(proj.x - proj.radius, proj.y - proj.radius, proj.radius * 2f, proj.radius * 2f)) continue
                 drawProjectile(proj, t, tilePx)
             }
 
             // Particles
             for (p in engine.particles) {
+                if (p.x < minVisX || p.x > maxVisX || p.y < minVisY || p.y > maxVisY) continue
                 val alpha = (p.life / p.maxLife).coerceIn(0f, 1f)
                 drawCircle(
                     color = p.color.copy(alpha = alpha),
@@ -161,6 +170,7 @@ object GameRenderer {
 
             // Floating labels
             for (l in engine.labels) {
+                if (l.x < minVisX || l.x > maxVisX || l.y < minVisY || l.y > maxVisY) continue
                 val alpha = (l.life / l.maxLife).coerceIn(0f, 1f)
                 labelPaint.textSize = tilePx * 0.42f
                 val argb = android.graphics.Color.argb(
