@@ -7,6 +7,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.random.Random
+import java.util.ArrayDeque
 
 interface GameEventListener {
     fun onJump(isDouble: Boolean) {}
@@ -34,6 +35,8 @@ class GameEngine(
     val player = Player()
     val projectiles = mutableListOf<Projectile>()
     val particles = mutableListOf<Particle>()
+    // Reuse short-lived particle instances to avoid per-effect allocation churn.
+    private val particlePool = ArrayDeque<Particle>(MAX_PARTICLES)
     val labels = mutableListOf<FloatingLabel>()
     val afterImages = mutableListOf<AfterImage>()
 
@@ -124,7 +127,7 @@ class GameEngine(
         player.checkpointY = level.spawnY
 
         projectiles.clear()
-        particles.clear()
+        recycleAllParticles()
         labels.clear()
         afterImages.clear()
 
@@ -1121,7 +1124,21 @@ class GameEngine(
             p.x += p.vx * dt
             p.y += p.vy * dt
         }
-        particles.removeAll { it.life <= 0f }
+        val iterator = particles.iterator()
+        while (iterator.hasNext()) {
+            val particle = iterator.next()
+            if (particle.life <= 0f) {
+                iterator.remove()
+                if (particlePool.size < MAX_PARTICLES) particlePool.addLast(particle)
+            }
+        }
+    }
+
+    private fun recycleAllParticles() {
+        for (particle in particles) {
+            if (particlePool.size < MAX_PARTICLES) particlePool.addLast(particle)
+        }
+        particles.clear()
     }
 
     private fun updateLabels(dt: Float) {
@@ -1157,17 +1174,25 @@ class GameEngine(
             val angle = rng.nextFloat() * 6.28318f
             val mag = speed * (0.35f + rng.nextFloat() * 0.8f)
             val life = 0.35f + rng.nextFloat() * 0.42f
-            particles += Particle(
-                x = x,
-                y = y,
-                vx = cos(angle) * mag,
-                vy = sin(angle) * mag - 2.2f,
-                size = 0.11f + rng.nextFloat() * 0.15f,
-                life = life,
-                maxLife = life,
-                color = color,
-                gravityScale = 0.85f
-            )
+            val particle = if (particlePool.isEmpty()) {
+                Particle(x, y, 0f, 0f, 0.12f, life, life, color, 0.85f)
+            } else {
+                particlePool.removeFirst().apply {
+                    this.x = x
+                    this.y = y
+                    this.vx = 0f
+                    this.vy = 0f
+                    this.size = 0.12f
+                    this.life = life
+                    this.maxLife = life
+                    this.color = color
+                    this.gravityScale = 0.85f
+                }
+            }
+            particle.vx = cos(angle) * mag
+            particle.vy = sin(angle) * mag - 2.2f
+            particle.size = 0.11f + rng.nextFloat() * 0.15f
+            particles += particle
         }
     }
 
