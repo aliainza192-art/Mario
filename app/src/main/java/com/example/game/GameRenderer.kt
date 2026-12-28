@@ -398,6 +398,10 @@ object GameRenderer {
                     size = Size(w, minOf(tilePx * 0.24f, h * 0.4f)),
                     cornerRadius = CornerRadius(tilePx * 0.15f)
                 )
+                // Fake normal-map relief is limited to natural stone platforms.
+                if (plat.style == PlatformStyle.FLOATING_STONE) {
+                    drawRockNormalRelief(x + wobble, y, w, h, tilePx, plat.id, alpha)
+                }
             }
 
             PlatformStyle.QUESTION_BLOCK -> {
@@ -469,6 +473,87 @@ object GameRenderer {
         }
     }
 
+
+
+    /**
+     * Lightweight 2D normal-map impression: paired shadow/highlight crack edges,
+     * chipped facets and pits. Deterministic in world space to prevent shimmer.
+     */
+    private fun DrawScope.drawRockNormalRelief(
+        x: Float,
+        y: Float,
+        w: Float,
+        h: Float,
+        tilePx: Float,
+        seed: Int,
+        alpha: Float
+    ) {
+        if (w <= tilePx * 0.35f || h <= tilePx * 0.3f) return
+        val inset = tilePx * 0.16f
+        val usableW = (w - inset * 2f).coerceAtLeast(1f)
+        val usableH = (h - inset * 2f).coerceAtLeast(1f)
+        val crackCount = (w / (tilePx * 1.45f)).toInt().coerceIn(1, 5)
+
+        for (i in 0 until crackCount) {
+            val sx = x + inset + proceduralValue(i, seed, 101) * usableW
+            val sy = y + inset + proceduralValue(i, seed, 203) * usableH * 0.55f
+            val length = tilePx * (0.38f + proceduralValue(i, seed, 307) * 0.72f)
+            val direction = if (proceduralValue(i, seed, 409) > 0.5f) 1f else -1f
+            val bend = (proceduralValue(i, seed, 503) - 0.5f) * tilePx * 0.42f
+            val ex = (sx + direction * length * 0.72f).coerceIn(x + inset, x + w - inset)
+            val ey = (sy + length * (0.48f + proceduralValue(i, seed, 601) * 0.35f)).coerceIn(y + inset, y + h - inset)
+            val mx = (sx + ex) * 0.5f + bend
+            val my = (sy + ey) * 0.5f
+
+            val crack = Path().apply {
+                moveTo(sx, sy)
+                lineTo(mx, my)
+                lineTo(ex, ey)
+            }
+            // Dark groove, then a thin upper-left highlight to fake depth.
+            drawPath(crack, Color(0xFF111827).copy(alpha = 0.48f * alpha), style = Stroke(width = tilePx * 0.075f))
+            val highlight = Path().apply {
+                moveTo(sx - tilePx * 0.035f, sy - tilePx * 0.045f)
+                lineTo(mx - tilePx * 0.035f, my - tilePx * 0.045f)
+                lineTo(ex - tilePx * 0.035f, ey - tilePx * 0.045f)
+            }
+            drawPath(highlight, Color(0xFFE2E8F0).copy(alpha = 0.22f * alpha), style = Stroke(width = tilePx * 0.035f))
+
+            // Short branching fracture.
+            if (proceduralValue(i, seed, 709) > 0.28f) {
+                val branch = Path().apply {
+                    moveTo(mx, my)
+                    lineTo(mx + direction * tilePx * 0.16f, my - tilePx * 0.20f)
+                    lineTo(mx + direction * tilePx * 0.30f, my - tilePx * 0.24f)
+                }
+                drawPath(branch, Color(0xFF0F172A).copy(alpha = 0.38f * alpha), style = Stroke(width = tilePx * 0.052f))
+            }
+        }
+
+        // Faceted chips and shallow pits, placed from stable pseudo-random coordinates.
+        val pitCount = (w / (tilePx * 0.72f)).toInt().coerceIn(2, 12)
+        for (i in 0 until pitCount) {
+            val px = x + inset + proceduralValue(i, seed, 811) * usableW
+            val py = y + inset + proceduralValue(i, seed, 907) * usableH
+            val r = tilePx * (0.035f + proceduralValue(i, seed, 1009) * 0.045f)
+            drawCircle(Color(0xFF0B1220).copy(alpha = 0.25f * alpha), r, Offset(px, py))
+            drawCircle(Color.White.copy(alpha = 0.15f * alpha), r * 0.48f, Offset(px - r * 0.35f, py - r * 0.4f))
+        }
+
+        // Directional bevel: bright upper edge and a deeper lower edge.
+        drawLine(
+            Color.White.copy(alpha = 0.16f * alpha),
+            Offset(x + inset, y + tilePx * 0.27f),
+            Offset(x + w * 0.72f, y + tilePx * 0.27f),
+            tilePx * 0.045f
+        )
+        drawLine(
+            Color(0xFF020617).copy(alpha = 0.22f * alpha),
+            Offset(x + tilePx * 0.22f, y + h - tilePx * 0.16f),
+            Offset(x + w - tilePx * 0.22f, y + h - tilePx * 0.16f),
+            tilePx * 0.055f
+        )
+    }
 
     /**
      * Adds low-cost, deterministic grain to ground surfaces.
