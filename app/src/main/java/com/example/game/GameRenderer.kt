@@ -340,6 +340,10 @@ object GameRenderer {
                     topLeft = Offset(x, y),
                     size = Size(w, capH * 0.32f)
                 )
+                // Deterministic procedural surface texture: cached in world-space coordinates
+                // so the grain stays still while the camera scrolls and costs no allocations.
+                drawProceduralGroundTexture(x, y, w, h, tilePx, plat.id, biome)
+
                 // Subtle repeating tile stone detail
                 val cols = (plat.w / 1.5f).toInt().coerceAtLeast(1)
                 for (c in 0 until cols) {
@@ -464,6 +468,69 @@ object GameRenderer {
             }
         }
     }
+
+
+    /**
+     * Adds low-cost, deterministic grain to ground surfaces.
+     * A coarse world-space grid avoids per-frame random generation and shimmer.
+     */
+    private fun DrawScope.drawProceduralGroundTexture(
+        x: Float,
+        y: Float,
+        w: Float,
+        h: Float,
+        tilePx: Float,
+        platformId: Int,
+        biome: BiomeTheme
+    ) {
+        val cell = (tilePx * 0.42f).coerceAtLeast(5f)
+        val startX = kotlin.math.floor(x / cell).toInt()
+        val endX = kotlin.math.ceil((x + w) / cell).toInt()
+        val startY = kotlin.math.floor(y / cell).toInt()
+        val endY = kotlin.math.ceil((y + h) / cell).toInt()
+
+        for (gy in startY..endY) {
+            for (gx in startX..endX) {
+                val hash = proceduralHash(gx, gy, platformId)
+                val chance = (hash and 0x7fffffff) / 2147483647f
+                if (chance < 0.18f) continue
+
+                val px = gx * cell + cell * (0.12f + proceduralValue(gx, gy, platformId + 17) * 0.68f)
+                val py = gy * cell + cell * (0.12f + proceduralValue(gx, gy, platformId + 31) * 0.68f)
+                if (px < x || px > x + w || py < y || py > y + h) continue
+
+                val topSurface = py < y + tilePx * 0.34f
+                val base = if (topSurface) biome.tileTop else biome.tileBodyDark
+                val light = proceduralValue(gx, gy, platformId + 53) > 0.52f
+                val alpha = if (topSurface) 0.12f else 0.16f
+                val tint = if (light) Color.White else Color.Black
+                val dot = cell * (0.07f + proceduralValue(gx, gy, platformId + 71) * 0.09f)
+
+                drawCircle(
+                    color = tint.copy(alpha = alpha),
+                    radius = dot,
+                    center = Offset(px, py)
+                )
+                if (chance > 0.78f) {
+                    drawRect(
+                        color = base.copy(alpha = 0.10f),
+                        topLeft = Offset(px + dot, py - dot * 0.35f),
+                        size = Size(dot * 1.8f, dot * 0.55f)
+                    )
+                }
+            }
+        }
+    }
+
+    private fun proceduralHash(x: Int, y: Int, seed: Int): Int {
+        var value = x * 0x1f1f1f1f xor y * 0x45d9f3b xor seed * 0x27d4eb2d
+        value = (value xor (value ushr 16)) * 0x45d9f3b
+        value = (value xor (value ushr 16)) * 0x45d9f3b
+        return value xor (value ushr 16)
+    }
+
+    private fun proceduralValue(x: Int, y: Int, seed: Int): Float =
+        (proceduralHash(x, y, seed) and 0x7fffffff) / 2147483647f
 
     private fun DrawScope.drawSpikes(sp: SpikeHazard, biome: BiomeTheme, tilePx: Float) {
         val count = (sp.w / 0.45f).toInt().coerceAtLeast(2)
