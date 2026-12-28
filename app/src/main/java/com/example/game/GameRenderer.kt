@@ -244,6 +244,28 @@ object GameRenderer {
             )
         }
 
+        // Volumetric sunset shafts: broad translucent beams fan from the low sun.
+        for (i in 0..3) {
+            val spread = i - 1.5f
+            val endX = viewW * (0.18f + i * 0.17f)
+            val endY = viewH * (0.48f + (i % 2) * 0.10f)
+            val beam = Path().apply {
+                moveTo(sunCenter.x - viewW * 0.018f, sunCenter.y - viewH * 0.012f)
+                lineTo(endX - viewW * (0.025f + abs(spread) * 0.008f), endY)
+                lineTo(endX + viewW * (0.035f + abs(spread) * 0.012f), endY + viewH * 0.10f)
+                lineTo(sunCenter.x + viewW * 0.018f, sunCenter.y + viewH * 0.012f)
+                close()
+            }
+            drawPath(
+                path = beam,
+                brush = Brush.linearGradient(
+                    colors = listOf(Color(0xFFFFE2AE).copy(alpha = 0.015f), Color(0xFFFFD18A).copy(alpha = 0.10f), Color.Transparent),
+                    start = sunCenter,
+                    end = Offset(endX, endY + viewH * 0.10f)
+                )
+            )
+        }
+
         // Far mountain silhouette layer
         drawWaveHills(
             color = biome.farMountain.copy(alpha = 0.55f),
@@ -265,6 +287,30 @@ object GameRenderer {
             viewW = viewW,
             viewH = viewH
         )
+        
+        // Layered valley mist around the mountain bases; slow drift adds depth.
+        val fogDrift = sin(t * 0.18f) * viewW * 0.012f
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color.Transparent, Color(0xFFFFE6C4).copy(alpha = 0.12f), Color(0xFFFFD9B0).copy(alpha = 0.20f), Color.Transparent),
+                startY = viewH * 0.49f,
+                endY = viewH * 0.83f
+            )
+        )
+        for (i in 0..2) {
+            val fogY = viewH * (0.62f + i * 0.055f)
+            val fogW = viewW * (0.72f + (i % 2) * 0.18f)
+            val fogX = -viewW * 0.08f + fogDrift * (i + 1) + i * viewW * 0.12f
+            drawOval(
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color.Transparent, Color(0xFFFFE9D2).copy(alpha = 0.12f + i * 0.025f), Color(0xFFFFE3C6).copy(alpha = 0.16f), Color.Transparent),
+                    startX = fogX,
+                    endX = fogX + fogW
+                ),
+                topLeft = Offset(fogX, fogY),
+                size = Size(fogW, viewH * (0.10f + i * 0.015f))
+            )
+        }
     }
 
     private fun DrawScope.drawWaveHills(
