@@ -205,7 +205,7 @@ fun GameScreen(
                     canvasWidthPx = size.width
                     canvasHeightPx = size.height
                     // Read snapshot state in the draw phase: redraw Canvas without recomposing overlays.
-                    @Suppress("UNUSED_EXPRESSION") frameTick.longValue.longValue
+                    @Suppress("UNUSED_EXPRESSION") frameTick.longValue
                     val tilePx = max(28f, size.height / 12.6f)
                     renderWorld(viewModel.engine, skin, tilePx)
                 }
@@ -260,7 +260,7 @@ fun GameScreen(
                     ) {
                         canvasWidthPx = size.width
                         canvasHeightPx = size.height
-                        @Suppress("UNUSED_EXPRESSION") frameTick
+                        @Suppress("UNUSED_EXPRESSION") frameTick.longValue
                         val tilePx = max(28f, size.height / 12.6f)
                         renderWorld(viewModel.engine, skin, tilePx)
                     }
