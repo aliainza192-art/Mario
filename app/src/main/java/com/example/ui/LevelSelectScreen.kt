@@ -1,33 +1,20 @@
 package com.example.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MilitaryTech
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
@@ -43,6 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,241 +47,146 @@ import com.example.ui.theme.DisplayFontFamily
 import com.example.ui.theme.EmeraldGlow
 import com.example.ui.theme.TwilightIndigo
 import com.example.ui.theme.TwilightSurface
+import kotlin.math.min
 
 @Composable
 fun LevelSelectScreen(
     selectedWorld: Int,
+    highestLevelReached: Int,
     progressMap: Map<Int, LevelProgressEntity>,
     onSelectWorld: (Int) -> Unit,
     onPlayLevel: (Int) -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler(onBack = onBack)
-
     val biome = WorldBiomes[(selectedWorld - 1).coerceIn(0, 9)]
-    val startLevel = (selectedWorld - 1) * 10 + 1
-    val levelsInWorld = (startLevel until startLevel + 10).toList()
+    val firstLevel = (selectedWorld - 1) * 10 + 1
+    val levels = (firstLevel until firstLevel + 10).toList()
+    val completedCount = levels.count { progressMap[it]?.completed == true }
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(biome.skyTop.copy(alpha = 0.85f), TwilightIndigo, Color(0xFF090D16))
-                )
-            )
+        Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(biome.skyTop.copy(alpha = .92f), biome.skyMid.copy(alpha = .34f), TwilightIndigo, Color(0xFF090D16)))
+        )
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .widthIn(max = 760.dp)
-                .align(Alignment.TopCenter)
-        ) {
-            // Header
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().widthIn(max = 760.dp).align(Alignment.TopCenter)) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("level_select_back")) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(id = R.string.cd_back),
-                            tint = Color.White
-                        )
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = Color.White)
                     }
-                    Text(
-                        text = stringResource(id = R.string.action_levels),
-                        fontFamily = DisplayFontFamily,
-                        fontSize = 32.sp,
-                        color = Color.White
-                    )
+                    Column {
+                        Text("نقشه ماجراجویی", fontFamily = DisplayFontFamily, fontSize = 27.sp, color = Color.White)
+                        Text("جهان $selectedWorld  •  $completedCount از ۱۰ مرحله", style = MaterialTheme.typography.labelMedium, color = Color(0xFFDCE7F5))
+                    }
                 }
-
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = EmeraldGlow.copy(alpha = 0.22f),
-                    modifier = Modifier.border(1.dp, EmeraldGlow.copy(alpha = 0.55f), RoundedCornerShape(50))
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.label_unlocked_all),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFFECFDF5),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
+                Surface(shape = RoundedCornerShape(50), color = EmeraldGlow.copy(alpha = .18f), modifier = Modifier.border(1.dp, EmeraldGlow.copy(alpha = .5f), RoundedCornerShape(50))) {
+                    Text("$highestLevelReached/100 باز", style = MaterialTheme.typography.labelMedium, color = Color(0xFFECFDF5), modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp))
                 }
             }
 
-            // World biome selector chips
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(WorldBiomes) { w ->
-                    val isSelected = w.worldIndex == selectedWorld
-                    val wCleared = ((w.worldIndex - 1) * 10 + 1..w.worldIndex * 10).count {
-                        progressMap[it]?.completed == true
-                    }
+            LazyRow(contentPadding = PaddingValues(horizontal = 14.dp, vertical = 7.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(WorldBiomes) { world ->
+                    val selected = world.worldIndex == selectedWorld
+                    val start = (world.worldIndex - 1) * 10 + 1
+                    val unlocked = start <= highestLevelReached
+                    val cleared = (start..start + 9).count { progressMap[it]?.completed == true }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = if (isSelected) w.accent.copy(alpha = 0.26f) else TwilightSurface.copy(alpha = 0.72f),
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(16.dp))
-                            .border(
-                                width = if (isSelected) 2.dp else 1.dp,
-                                color = if (isSelected) w.accent else Color.White.copy(alpha = 0.14f),
-                                shape = RoundedCornerShape(16.dp)
-                            )
-                            .clickable { onSelectWorld(w.worldIndex) }
-                            .testTag("world_chip_${w.worldIndex}")
+                        color = if (selected) world.accent.copy(alpha = .27f) else TwilightSurface.copy(alpha = .78f),
+                        modifier = Modifier.clip(RoundedCornerShape(16.dp))
+                            .border(if (selected) 2.dp else 1.dp, if (selected) world.accent else Color.White.copy(alpha = .13f), RoundedCornerShape(16.dp))
+                            .clickable(enabled = unlocked) { onSelectWorld(world.worldIndex) }
+                            .testTag("world_chip_${world.worldIndex}")
                     ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                text = "جهان ${w.worldIndex}",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (isSelected) Color.White else Color(0xFFCBD5E1)
-                            )
-                            Text(
-                                text = "$wCleared/10",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) w.accent else Color(0xFF94A3B8)
-                            )
+                        Column(Modifier.padding(horizontal = 13.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(if (unlocked) "جهان ${world.worldIndex}" else "🔒 ${world.worldIndex}", style = MaterialTheme.typography.labelLarge, color = if (selected) Color.White else Color(0xFFCBD5E1))
+                            Text("$cleared/10", style = MaterialTheme.typography.labelSmall, color = world.accent)
                         }
                     }
                 }
             }
 
-            // Active Biome Banner
             Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xFF0F172A).copy(alpha = 0.65f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .border(1.dp, biome.accent.copy(alpha = 0.45f), RoundedCornerShape(22.dp))
+                shape = RoundedCornerShape(20.dp), color = Color(0xFF0F172A).copy(alpha = .72f),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 6.dp).border(1.dp, biome.accent.copy(alpha = .5f), RoundedCornerShape(20.dp))
             ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
+                Row(Modifier.padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Column {
-                        Text(
-                            text = stringResource(id = R.string.label_world, biome.worldIndex, biome.titleFa),
-                            style = MaterialTheme.typography.titleLarge,
-                            color = Color.White
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = "غول‌آخر مرحله ${biome.worldIndex * 10}: ${biome.bossNameFa}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFFDA4AF)
-                        )
+                        Text("جهان ${biome.worldIndex}: ${biome.titleFa}", style = MaterialTheme.typography.titleMedium, color = Color.White)
+                        Text("قلعه پایانی: ${biome.bossNameFa}", style = MaterialTheme.typography.bodySmall, color = Color(0xFFFDA4AF))
                     }
-                    Icon(
-                        imageVector = Icons.Rounded.WorkspacePremium,
-                        contentDescription = null,
-                        tint = biome.accent,
-                        modifier = Modifier.size(34.dp)
-                    )
+                    Icon(Icons.Rounded.WorkspacePremium, null, tint = biome.accent, modifier = Modifier.size(30.dp))
                 }
             }
 
-            // 10 Levels Grid for selected world
-            LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 104.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.weight(1f)
-            ) {
-                items(levelsInWorld) { lvl ->
-                    val progress = progressMap[lvl]
-                    val isBoss = LevelGenerator.isBossLevel(lvl)
-                    val completed = progress?.completed == true
-                    val stars = progress?.bestStars ?: 0
-
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = when {
-                            isBoss -> Color(0xFF450A0A).copy(alpha = 0.88f)
-                            completed -> biome.nearHill.copy(alpha = 0.42f)
-                            else -> TwilightSurface.copy(alpha = 0.88f)
-                        },
-                        modifier = Modifier
-                            .aspectRatio(0.95f)
-                            .clip(RoundedCornerShape(20.dp))
-                            .border(
-                                width = if (isBoss) 2.dp else 1.2.dp,
-                                color = when {
-                                    isBoss -> Color(0xFFFB7185)
-                                    completed -> EmeraldGlow.copy(alpha = 0.75f)
-                                    else -> Color.White.copy(alpha = 0.16f)
-                                },
-                                shape = RoundedCornerShape(20.dp)
-                            )
-                            .clickable { onPlayLevel(lvl) }
-                            .testTag("level_card_$lvl")
-                    ) {
-                        Box(modifier = Modifier.fillMaxSize().padding(10.dp)) {
-                            if (completed) {
-                                Icon(
-                                    imageVector = Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    tint = EmeraldGlow,
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .align(Alignment.TopEnd)
-                                )
-                            } else if (isBoss) {
-                                Icon(
-                                    imageVector = Icons.Rounded.MilitaryTech,
-                                    contentDescription = null,
-                                    tint = CoinGold,
-                                    modifier = Modifier
-                                        .size(20.dp)
-                                        .align(Alignment.TopEnd)
-                                )
-                            }
-
-                            Column(
-                                modifier = Modifier.align(Alignment.Center),
-                                horizontalAlignment = Alignment.CenterHorizontally
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val rowHeight = 88.dp.toPx()
+                    val center = size.width / 2f
+                    val swing = minOf(size.width * .22f, 94.dp.toPx())
+                    val path = Path()
+                    var y = rowHeight * .5f
+                    path.moveTo(center - swing, y)
+                    for (i in 1..10) {
+                        val nextX = if (i % 2 == 0) center - swing else center + swing
+                        val nextY = y + rowHeight
+                        path.cubicTo(center - swing * .35f, y + rowHeight * .48f, center + swing * .35f, y + rowHeight * .52f, nextX, nextY)
+                        y = nextY
+                    }
+                    drawPath(path, Color(0xFFFFD166).copy(alpha = .55f), style = Stroke(7.dp.toPx(), cap = StrokeCap.Round))
+                    drawPath(path, Color(0xFF7C4A1D).copy(alpha = .85f), style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+                }
+                LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 6.dp, bottom = 26.dp)) {
+                    items(levels) { level ->
+                        val progress = progressMap[level]
+                        val completed = progress?.completed == true
+                        val unlocked = level <= highestLevelReached
+                        val boss = LevelGenerator.isBossLevel(level)
+                        val stars = progress?.bestStars ?: 0
+                        val nodeColor = when {
+                            !unlocked -> Color(0xFF475569)
+                            boss -> Color(0xFFBE343F)
+                            completed -> Color(0xFF16865A)
+                            else -> biome.accent
+                        }
+                        Box(Modifier.fillMaxWidth().height(88.dp), contentAlignment = Alignment.Center) {
+                            Surface(
+                                shape = CircleShape, color = nodeColor,
+                                modifier = Modifier.size(if (boss) 70.dp else 62.dp)
+                                    .offset(x = if (level % 2 == 0) 54.dp else (-54).dp)
+                                    .border(3.dp, Color.White.copy(alpha = if (unlocked) .9f else .22f), CircleShape)
+                                    .clip(CircleShape).clickable(enabled = unlocked) { onPlayLevel(level) }
+                                    .testTag("level_card_$level")
                             ) {
-                                Text(
-                                    text = "$lvl",
-                                    fontFamily = DisplayFontFamily,
-                                    fontSize = 34.sp,
-                                    color = if (isBoss) Color(0xFFFDE68A) else Color.White
-                                )
-                                if (isBoss) {
-                                    Text(
-                                        text = stringResource(id = R.string.label_boss_stage),
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = Color(0xFFFDA4AF)
-                                    )
+                                Box(contentAlignment = Alignment.Center) {
+                                    when {
+                                        !unlocked -> Icon(Icons.Rounded.Lock, "قفل", tint = Color.White.copy(alpha = .7f), modifier = Modifier.size(22.dp))
+                                        completed -> Icon(Icons.Rounded.Check, "تکمیل‌شده", tint = Color.White, modifier = Modifier.size(26.dp))
+                                        boss -> Icon(Icons.Rounded.MilitaryTech, "مرحله غول آخر", tint = Color.White, modifier = Modifier.size(27.dp))
+                                        else -> Text("$level", fontFamily = DisplayFontFamily, fontSize = 24.sp, color = Color(0xFF172033))
+                                    }
                                 }
                             }
-
-                            Row(
-                                modifier = Modifier.align(Alignment.BottomCenter),
-                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            Column(
+                                Modifier.align(if (level % 2 == 0) Alignment.CenterStart else Alignment.CenterEnd).padding(horizontal = 18.dp),
+                                horizontalAlignment = if (level % 2 == 0) Alignment.Start else Alignment.End
                             ) {
-                                for (s in 1..3) {
-                                    Icon(
-                                        imageVector = if (s <= stars) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                        contentDescription = null,
-                                        tint = if (s <= stars) CoinGold else Color.White.copy(alpha = 0.35f),
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                Text(
+                                    when { !unlocked -> "مرحله قفل است"; boss -> "غول آخر  •  $level"; else -> "مرحله $level" },
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = if (unlocked) Color.White else Color(0xFF94A3B8)
+                                )
+                                if (completed) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(1.dp)) {
+                                        for (star in 1..3) Icon(if (star <= stars) Icons.Rounded.Star else Icons.Rounded.StarBorder, null, tint = if (star <= stars) CoinGold else Color.White.copy(alpha = .28f), modifier = Modifier.size(15.dp))
+                                    }
+                                } else if (unlocked) {
+                                    Text(if (level == highestLevelReached) "مرحله بعدی تو" else "باز شده", style = MaterialTheme.typography.labelSmall, color = biome.accent)
                                 }
                             }
                         }
