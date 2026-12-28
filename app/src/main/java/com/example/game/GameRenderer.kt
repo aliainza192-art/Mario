@@ -191,7 +191,7 @@ object GameRenderer {
         )
 
         // Glowing sun / moon halo
-        val sunCenter = Offset(viewW * 0.76f, viewH * 0.22f)
+        val sunCenter = Offset(viewW * 0.82f, viewH * 0.61f)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
@@ -209,6 +209,15 @@ object GameRenderer {
             color = biome.sunColor.copy(alpha = 0.92f),
             radius = viewH * 0.068f,
             center = sunCenter
+        )
+
+        // Warm low-angle sunset bounce near the horizon.
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color.Transparent, Color(0xFFFFB66D).copy(alpha = 0.10f), Color(0xFFFF8A4C).copy(alpha = 0.18f)),
+                startY = viewH * 0.42f,
+                endY = viewH
+            )
         )
 
         // Soft drifting clouds
@@ -370,12 +379,22 @@ object GameRenderer {
                     sin(t * 52f) * tilePx * 0.08f
                 } else 0f
                 val alpha = if (plat.style == PlatformStyle.CRUMBLING && plat.crumbleTimer > 0f) 0.72f else 1f
-                // Drop shadow
+                // Soft directional cast shadow from the low sun at screen-right.
                 drawRoundRect(
-                    color = Color.Black.copy(alpha = 0.26f),
-                    topLeft = Offset(x + wobble, y + tilePx * 0.12f),
-                    size = Size(w, h),
+                    brush = Brush.verticalGradient(
+                        colors = listOf(Color.Black.copy(alpha = 0.10f), Color.Black.copy(alpha = 0.28f)),
+                        startY = y + tilePx * 0.08f,
+                        endY = y + h + tilePx * 0.22f
+                    ),
+                    topLeft = Offset(x - tilePx * 0.12f + wobble, y + tilePx * 0.20f),
+                    size = Size(w + tilePx * 0.12f, h),
                     cornerRadius = CornerRadius(tilePx * 0.18f)
+                )
+                drawRoundRect(
+                    color = Color(0xFF111827).copy(alpha = 0.16f),
+                    topLeft = Offset(x + wobble, y + h - tilePx * 0.10f),
+                    size = Size(w, tilePx * 0.16f),
+                    cornerRadius = CornerRadius(tilePx * 0.08f)
                 )
                 val bodyColor = when (plat.style) {
                     PlatformStyle.MOVING_HORIZONTAL, PlatformStyle.MOVING_VERTICAL -> Color(0xFF0EA5E9)
@@ -835,12 +854,21 @@ object GameRenderer {
         val w = player.w * tilePx
         val h = player.h * tilePx
 
-        // Ground shadow
+        // Soft elongated ground shadow: low sunset light comes from screen-right.
         if (player.grounded) {
             drawOval(
-                color = Color.Black.copy(alpha = 0.28f),
-                topLeft = Offset(cx - w * 0.45f, bottomY - tilePx * 0.08f),
-                size = Size(w * 0.9f, tilePx * 0.16f)
+                brush = Brush.radialGradient(
+                    colors = listOf(Color(0xFF111827).copy(alpha = 0.34f), Color(0xFF111827).copy(alpha = 0.10f), Color.Transparent),
+                    center = Offset(cx - w * 0.20f, bottomY + tilePx * 0.04f),
+                    radius = w * 0.88f
+                ),
+                topLeft = Offset(cx - w * 0.88f, bottomY - tilePx * 0.04f),
+                size = Size(w * 1.55f, tilePx * 0.30f)
+            )
+            drawOval(
+                color = Color(0xFF0B1020).copy(alpha = 0.22f),
+                topLeft = Offset(cx - w * 0.34f, bottomY - tilePx * 0.015f),
+                size = Size(w * 0.68f, tilePx * 0.10f)
             )
         }
 
