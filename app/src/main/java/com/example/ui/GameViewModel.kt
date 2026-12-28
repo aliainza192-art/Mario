@@ -167,9 +167,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         haptics.enabled = p.hapticsEnabled
     }
 
-    fun startLevel(levelNumber: Int) {
+    fun startLevel(levelNumber: Int, preservePowerUps: Boolean = false) {
         val target = levelNumber.coerceIn(1, LevelGenerator.TOTAL_LEVELS)
-        engine.loadLevel(target)
+        engine.loadLevel(target, preservePowerUps = preservePowerUps)
         _hud.value = engine.getHudSnapshot()
         _screen.value = AppScreen.Playing(target)
         _selectedWorldTab.value = biomeForLevel(target).worldIndex
@@ -187,7 +187,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun nextLevel() {
         val cur = (screen.value as? AppScreen.Playing)?.levelNumber ?: engine.level.levelNumber
         if (cur < LevelGenerator.TOTAL_LEVELS) {
-            startLevel(cur + 1)
+            startLevel(cur + 1, preservePowerUps = true)
         } else {
             openLevelSelect()
         }
