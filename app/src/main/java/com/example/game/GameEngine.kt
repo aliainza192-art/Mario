@@ -1112,7 +1112,12 @@ class GameEngine(
     private fun updateCamera(dt: Float, viewW: Float, viewH: Float) {
         val lookAhead = if (player.facingRight) viewW * 0.22f else -viewW * 0.14f
         val targetX = if (level.isBossLevel) {
-            (level.width * 0.5f - viewW * 0.5f).coerceIn(0f, max(0f, level.width - viewW))
+            // Keep the hero and boss in the same portrait viewport instead of
+            // centering on the arena's midpoint regardless of their positions.
+            val bossCenter = level.boss?.let { it.x + it.w * 0.5f } ?: level.width * 0.5f
+            val playerCenter = player.x + player.w * 0.5f
+            ((bossCenter + playerCenter) * 0.5f - viewW * 0.5f)
+                .coerceIn(0f, max(0f, level.width - viewW))
         } else {
             (player.x + player.w * 0.5f + lookAhead - viewW * 0.44f).coerceIn(0f, max(0f, level.width - viewW))
         }
