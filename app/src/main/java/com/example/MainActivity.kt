@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
 
                         AppScreen.LevelSelect -> LevelSelectScreen(
                             selectedWorld = selectedWorld,
+                            highestLevelReached = profile.highestLevelReached,
                             progressMap = progressMap,
                             onSelectWorld = { vm.selectWorldTab(it) },
                             onPlayLevel = { vm.startLevel(it) },
