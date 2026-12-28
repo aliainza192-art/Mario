@@ -97,23 +97,27 @@ class GameEngine(
         private const val MAX_PARTICLES = 220
     }
 
-    fun loadLevel(levelNumber: Int) {
+    fun loadLevel(levelNumber: Int, preservePowerUps: Boolean = false) {
+        // Carry earned abilities only when advancing; restarts and manual level
+        // selection intentionally begin with a clean player state.
+        val carriedPower = if (preservePowerUps) player.powerState else PowerState.NORMAL
+        val carriedShield = if (preservePowerUps) player.shieldTimer.coerceAtLeast(0f) else 0f
         level = LevelGenerator.generate(levelNumber)
-        resetLevelState()
+        resetLevelState(carriedPower, carriedShield)
     }
 
-    private fun resetLevelState() {
+    private fun resetLevelState(carriedPower: PowerState, carriedShield: Float) {
         player.x = level.spawnX
         player.y = level.spawnY
-        player.w = 0.78f
-        player.h = 1.02f
+        player.w = if (carriedPower == PowerState.NORMAL) 0.78f else 0.88f
+        player.h = if (carriedPower == PowerState.NORMAL) 1.02f else 1.32f
         player.vx = 0f
         player.vy = 0f
         player.facingRight = true
         player.grounded = false
-        player.powerState = PowerState.NORMAL
+        player.powerState = carriedPower
         player.invulnTimer = 0.8f
-        player.shieldTimer = 0f
+        player.shieldTimer = carriedShield
         player.coyoteTimer = 0f
         player.jumpBufferTimer = 0f
         player.airJumpsRemaining = 1
