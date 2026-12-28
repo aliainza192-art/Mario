@@ -12,7 +12,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import com.example.data.AmbientType
 import com.example.data.BiomeTheme
 import com.example.data.HeroSkin
@@ -47,11 +46,6 @@ object GameRenderer {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
-    private val ambientParticlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
-    private val ambientParticlePoints = FloatArray(36)
 
     fun DrawScope.renderWorld(
         engine: GameEngine,
@@ -389,17 +383,17 @@ object GameRenderer {
             AmbientType.SPORES -> Color(0xFFE879F9).copy(alpha = 0.55f)
             else -> acesFilmic(biome.accent).copy(alpha = 0.48f)
         }
-        // Batch all same-biome ambient dots into one native Canvas draw call.
         for (i in 0 until count) {
             val seed = i * 97.3f
             val px = ((seed * 13.7f - camX * 22f + sin(t * 0.7f + i) * 32f) % viewW + viewW) % viewW
-            val py = ((seed * 7.1f + if (biome.ambientType == AmbientType.SNOW) t * 42f else -t * 18f) % viewH + viewH) % viewH
-            ambientParticlePoints[i * 2] = px
-            ambientParticlePoints[i * 2 + 1] = py
+            val pyBase = ((seed * 7.1f + if (biome.ambientType == AmbientType.SNOW) t * 42f else -t * 18f) % viewH + viewH) % viewH
+            val pulse = 0.5f + 0.5f * sin(t * 2.6f + i * 1.3f)
+            drawCircle(
+                color = color.copy(alpha = color.alpha * (0.4f + pulse * 0.6f)),
+                radius = 2.5f + (i % 3) * 1.8f,
+                center = Offset(px, pyBase)
+            )
         }
-        ambientParticlePaint.color = color.toArgb()
-        ambientParticlePaint.strokeWidth = 4.4f
-        drawContext.canvas.nativeCanvas.drawPoints(ambientParticlePoints, 0, count * 2, ambientParticlePaint)
     }
 
     private fun DrawScope.drawPlatform(plat: Platform, biome: BiomeTheme, t: Float, tilePx: Float) {
