@@ -57,7 +57,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val _selectedWorldTab = MutableStateFlow(1)
     val selectedWorldTab: StateFlow<Int> = _selectedWorldTab.asStateFlow()
 
-remove frame flow    val engine = GameEngine(object : GameEventListener {
+    val engine = GameEngine(object : GameEventListener {
         override fun onJump(isDouble: Boolean) {
             soundEngine.playJump(isDouble)
             haptics.tick()
@@ -228,7 +228,7 @@ remove frame flow    val engine = GameEngine(object : GameEventListener {
 
     fun onFrame(dt: Float, input: ControlInput, viewWWorld: Float, viewHWorld: Float) {
         engine.step(dt, input, viewWWorld, viewHWorld)
-remove frame flow increment        hudAccum += dt
+        hudAccum += dt
         if (hudAccum >= 0.05f || engine.mode != _hud.value.mode) {
             hudAccum = 0f
             _hud.value = engine.getHudSnapshot()
