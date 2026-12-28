@@ -227,6 +227,16 @@ fun GameScreen(
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 )
 
+                if (hud.isBossLevel && hud.bossMaxHp > 0 && hud.bossHp > 0) {
+                    BossHealthBar(
+                        hud = hud,
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .fillMaxWidth(0.72f)
+                            .padding(bottom = 112.dp)
+                    )
+                }
+
                 TouchControllerBar(
                     isLandscape = true,
                     powerState = hud.powerState,
@@ -336,6 +346,16 @@ fun GameScreen(
                             }
                         }
                     }
+                }
+
+                // Boss health bar sits below the playfield and above the touch controls.
+                if (hud.isBossLevel && hud.bossMaxHp > 0 && hud.bossHp > 0) {
+                    BossHealthBar(
+                        hud = hud,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 5.dp)
+                    )
                 }
 
                 // Bottom arcade controller deck in portrait
@@ -591,46 +611,8 @@ private fun GameHudOverlay(
             }
         }
 
-        // Boss health bar OR sleek level distance progress indicator
-        if (hud.isBossLevel && hud.bossMaxHp > 0 && hud.bossHp > 0) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xFF450A0A).copy(alpha = 0.85f),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .widthIn(max = 420.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .border(1.dp, DangerRose.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "${hud.bossNameFa} • فاز ${hud.bossPhase}",
-                            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                            color = Color(0xFFFDE68A)
-                        )
-                        Text(
-                            text = "${hud.bossHp} / ${hud.bossMaxHp}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = Color(0xFFFDA4AF)
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(4.dp))
-                    LinearProgressIndicator(
-                        progress = { (hud.bossHp.toFloat() / hud.bossMaxHp.toFloat()).coerceIn(0f, 1f) },
-                        color = DangerRose,
-                        trackColor = Color.Black.copy(alpha = 0.4f),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(50))
-                    )
-                }
-            }
-        } else {
+        // Keep the normal level progress indicator in the top HUD.
+        if (!hud.isBossLevel) {
             LinearProgressIndicator(
                 progress = { hud.progressFraction },
                 color = EmeraldGlow,
@@ -660,6 +642,48 @@ private fun GameHudOverlay(
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun BossHealthBar(
+    hud: HudSnapshot,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color(0xFF450A0A).copy(alpha = 0.92f),
+        modifier = modifier
+            .widthIn(max = 420.dp)
+            .border(1.dp, DangerRose.copy(alpha = 0.7f), RoundedCornerShape(14.dp))
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "${hud.bossNameFa} • فاز ${hud.bossPhase}",
+                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFFDE68A)
+                )
+                Text(
+                    text = "${hud.bossHp} / ${hud.bossMaxHp}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color(0xFFFDA4AF)
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+            LinearProgressIndicator(
+                progress = { (hud.bossHp.toFloat() / hud.bossMaxHp.toFloat()).coerceIn(0f, 1f) },
+                color = DangerRose,
+                trackColor = Color.Black.copy(alpha = 0.4f),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(RoundedCornerShape(50))
+            )
         }
     }
 }
