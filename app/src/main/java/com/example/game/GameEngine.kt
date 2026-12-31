@@ -111,6 +111,7 @@ class GameEngine(
         player.y = level.spawnY
         player.w = if (carriedPower == PowerState.NORMAL) 0.78f else 0.88f
         player.h = if (carriedPower == PowerState.NORMAL) 1.02f else 1.32f
+        player.crouching = false
         player.vx = 0f
         player.vy = 0f
         player.facingRight = true
