@@ -320,7 +320,8 @@ data class ControlInput(
     val jumpHeld: Boolean = false,
     val jumpPressedEdge: Boolean = false,
     val dashPressed: Boolean = false,
-    val firePressed: Boolean = false
+    val firePressed: Boolean = false,
+    val down: Boolean = false
 )
 
 data class HudSnapshot(
