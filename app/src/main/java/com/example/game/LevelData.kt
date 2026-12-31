@@ -263,6 +263,7 @@ data class Player(
     var y: Float = 7f,
     var w: Float = 0.78f,
     var h: Float = 1.02f,
+    var crouching: Boolean = false,
     var vx: Float = 0f,
     var vy: Float = 0f,
     var facingRight: Boolean = true,
