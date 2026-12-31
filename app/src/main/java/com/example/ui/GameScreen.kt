@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.Pause
@@ -121,6 +122,7 @@ fun GameScreen(
     var leftHeld by remember { mutableStateOf(false) }
     var rightHeld by remember { mutableStateOf(false) }
     var jumpHeld by remember { mutableStateOf(false) }
+    var downHeld by remember { mutableStateOf(false) }
     var dashHeld by remember { mutableStateOf(false) }
     var fireHeld by remember { mutableStateOf(false) }
     var pendingJumpEdge by remember { mutableStateOf(false) }
@@ -144,6 +146,7 @@ fun GameScreen(
             leftHeld = false
             rightHeld = false
             jumpHeld = false
+            downHeld = false
             dashHeld = false
             fireHeld = false
             pendingJumpEdge = false
@@ -183,6 +186,7 @@ fun GameScreen(
                         right = rightHeld,
                         jumpHeld = jumpHeld,
                         jumpPressedEdge = edge,
+                        down = downHeld,
                         dashPressed = dashHeld,
                         firePressed = fireHeld
                     ),
@@ -244,6 +248,7 @@ fun GameScreen(
                     leftHeld = leftHeld,
                     rightHeld = rightHeld,
                     jumpHeld = jumpHeld,
+                    downHeld = downHeld,
                     dashHeld = dashHeld,
                     fireHeld = fireHeld,
                     onMoveChanged = { l, r ->
@@ -254,6 +259,7 @@ fun GameScreen(
                         if (held && !jumpHeld) pendingJumpEdge = true
                         jumpHeld = held
                     },
+                    onDownChanged = { downHeld = it },
                     onDashChanged = { dashHeld = it },
                     onFireChanged = { fireHeld = it },
                     modifier = Modifier
@@ -373,6 +379,7 @@ fun GameScreen(
                         leftHeld = leftHeld,
                         rightHeld = rightHeld,
                         jumpHeld = jumpHeld,
+                        downHeld = downHeld,
                         dashHeld = dashHeld,
                         fireHeld = fireHeld,
                         onMoveChanged = { l, r ->
@@ -383,6 +390,7 @@ fun GameScreen(
                             if (held && !jumpHeld) pendingJumpEdge = true
                             jumpHeld = held
                         },
+                        onDownChanged = { downHeld = it },
                         onDashChanged = { dashHeld = it },
                         onFireChanged = { fireHeld = it },
                         modifier = Modifier
@@ -696,10 +704,12 @@ private fun TouchControllerBar(
     leftHeld: Boolean,
     rightHeld: Boolean,
     jumpHeld: Boolean,
+    downHeld: Boolean,
     dashHeld: Boolean,
     fireHeld: Boolean,
     onMoveChanged: (Boolean, Boolean) -> Unit,
     onJumpChanged: (Boolean) -> Unit,
+    onDownChanged: (Boolean) -> Unit,
     onDashChanged: (Boolean) -> Unit,
     onFireChanged: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -784,7 +794,7 @@ private fun TouchControllerBar(
                 }
             }
 
-            // Action cluster: Fire (when Fire Flower active), Dash, and big Jump button
+            // Action cluster: Fire, Dash, Down and big Jump buttons
             Row(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -811,6 +821,17 @@ private fun TouchControllerBar(
                     pressed = dashHeld,
                     onPressedChange = onDashChanged,
                     testTag = "dash_button"
+                )
+
+                HoldActionButton(
+                    icon = Icons.Rounded.KeyboardArrowDown,
+                    contentDescription = "Move down",
+                    sizeDp = if (isLandscape) 48.dp else 54.dp,
+                    baseColor = Color(0xFF0F766E).copy(alpha = alphaBg),
+                    activeColor = Color(0xFF2DD4BF),
+                    pressed = downHeld,
+                    onPressedChange = onDownChanged,
+                    testTag = "down_button"
                 )
 
                 HoldActionButton(
