@@ -721,7 +721,10 @@ object LevelGenerator {
     private fun generateBossLevel(levelNumber: Int): GameLevel {
         val biome = biomeForLevel(levelNumber)
         val worldIdx = ((levelNumber - 1) / 10) + 1
-        val arenaWidth = 26f
+        // The first boss gets a wider, more forgiving arena; later worlds
+        // keep the tighter arena and scale the challenge naturally.
+        val firstWorldBoss = worldIdx == 1
+        val arenaWidth = if (firstWorldBoss) 30f else 26f
         val platforms = mutableListOf<Platform>()
         val spikes = mutableListOf<SpikeHazard>()
         val springs = mutableListOf<SpringPad>()
@@ -738,10 +741,15 @@ object LevelGenerator {
         platforms += Platform(nextId++, -1.5f, 0f, 1.5f, WORLD_HEIGHT, PlatformStyle.SOLID_GROUND)
         platforms += Platform(nextId++, arenaWidth, 0f, 1.5f, WORLD_HEIGHT, PlatformStyle.SOLID_GROUND)
 
-        // Elevated tactical platforms for dodging shockwaves & jumping onto boss
-        platforms += Platform(nextId++, 4.0f, GROUND_Y - 2.6f, 4.0f, 0.7f, PlatformStyle.FLOATING_STONE)
-        platforms += Platform(nextId++, arenaWidth - 8.0f, GROUND_Y - 2.6f, 4.0f, 0.7f, PlatformStyle.FLOATING_STONE)
-        platforms += Platform(nextId++, 10.2f, GROUND_Y - 4.7f, 5.6f, 0.7f, PlatformStyle.FLOATING_STONE)
+        // Broad side ledges and a central high route create readable escape options.
+        platforms += Platform(nextId++, 3.5f, GROUND_Y - 2.5f, 4.2f, 0.7f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(nextId++, arenaWidth - 7.7f, GROUND_Y - 2.5f, 4.2f, 0.7f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(nextId++, 11.0f, GROUND_Y - 4.5f, 6.0f, 0.7f, PlatformStyle.FLOATING_STONE)
+        if (firstWorldBoss) {
+            // A low center step gives new players a safer way to reach the upper ledge.
+            platforms += Platform(nextId++, 13.0f, GROUND_Y - 2.0f, 4.0f, 0.65f, PlatformStyle.FLOATING_STONE)
+            checkpoints += CheckpointFlag(x = 3.0f, y = GROUND_Y)
+        }
 
         // Reward question blocks in arena upper corners
         platforms += Platform(
@@ -786,7 +794,9 @@ object LevelGenerator {
             kind = PowerUpKind.FIRE_FLOWER
         )
 
-        val bossHp = 5 + worldIdx // 6 HP on level 10, up to 15 HP on level 100
+        // The Spore King is the first major fight: a little less health and
+        // slower movement leave room to learn its attack rhythm.
+        val bossHp = if (firstWorldBoss) 5 else 5 + worldIdx
         val boss = Boss(
             kind = bossKindForWorld(worldIdx),
             nameFa = biome.bossNameFa,
@@ -794,12 +804,15 @@ object LevelGenerator {
             y = GROUND_Y - 2.35f,
             w = 2.4f,
             h = 2.3f,
-            vx = -(2.4f + worldIdx * 0.22f),
+            vx = -(if (firstWorldBoss) 1.9f else 2.4f + worldIdx * 0.22f),
             hp = bossHp,
             maxHp = bossHp,
             arenaMinX = 1.2f,
             arenaMaxX = arenaWidth - 3.6f,
-            groundY = GROUND_Y
+            groundY = GROUND_Y,
+            attackTimer = if (firstWorldBoss) 2.1f else 1.6f,
+            jumpCooldown = if (firstWorldBoss) 3.2f else 2.6f,
+            dropCooldown = if (firstWorldBoss) 8.0f else 7.0f
         )
 
         val goal = GoalPortal(x = arenaWidth - 3.6f, y = GROUND_Y - 2.4f, unlocked = false)
