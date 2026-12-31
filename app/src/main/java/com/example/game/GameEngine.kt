@@ -399,7 +399,11 @@ class GameEngine(
 
         // Apply gravity
         if (player.dashTimer <= 0f) {
-            val gMult = if (player.vy > 0f) FALL_GRAVITY_MULT else 1f
+            val gMult = when {
+                input.down && !player.grounded -> 2.35f
+                player.vy > 0f -> FALL_GRAVITY_MULT
+                else -> 1f
+            }
             player.vy = (player.vy + GRAVITY * gMult * dt).coerceAtMost(MAX_FALL_SPEED)
         }
 
