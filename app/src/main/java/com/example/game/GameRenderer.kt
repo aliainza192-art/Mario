@@ -199,7 +199,7 @@ object GameRenderer {
         // Subtle atmospheric vignette for modern cinematic polish
         drawRect(
             brush = Brush.radialGradient(
-                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.24f)),
+                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.15f)),
                 center = Offset(viewW * 0.5f, viewH * 0.48f),
                 radius = maxOf(viewW, viewH) * 0.78f
             )
@@ -231,9 +231,9 @@ object GameRenderer {
                     Color.Transparent
                 ),
                 center = sunCenter,
-                radius = viewH * 0.26f
+                radius = viewH * 0.22f
             ),
-            radius = viewH * 0.26f,
+            radius = viewH * 0.22f,
             center = sunCenter
         )
         drawCircle(
@@ -245,14 +245,14 @@ object GameRenderer {
         // Warm low-angle sunset bounce near the horizon.
         drawRect(
             brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color(0xFFFFB66D).copy(alpha = 0.10f), Color(0xFFFF8A4C).copy(alpha = 0.18f)),
+                colors = listOf(Color.Transparent, Color(0xFFFFD6A0).copy(alpha = 0.055f), Color(0xFFE7A879).copy(alpha = 0.09f)),
                 startY = viewH * 0.42f,
                 endY = viewH
             )
         )
 
         // Soft drifting clouds
-        val cloudColor = Color.White.copy(alpha = 0.24f)
+        val cloudColor = Color(0xFFF5F4EF).copy(alpha = 0.19f)
         for (i in 0..4) {
             val baseX = ((i * viewW * 0.34f - camX * 9f - t * (6f + i * 2f)) % (viewW * 1.45f) + viewW * 1.45f) % (viewW * 1.45f) - viewW * 0.2f
             val cy = viewH * (0.14f + (i % 3) * 0.11f)
@@ -290,7 +290,7 @@ object GameRenderer {
             drawPath(
                 path = beam,
                 brush = Brush.linearGradient(
-                    colors = listOf(Color(0xFFFFE2AE).copy(alpha = 0.015f), Color(0xFFFFD18A).copy(alpha = 0.10f), Color.Transparent),
+                    colors = listOf(Color(0xFFFFE8C6).copy(alpha = 0.008f), Color(0xFFFFD9A6).copy(alpha = 0.045f), Color.Transparent),
                     start = sunCenter,
                     end = Offset(endX, endY + viewH * 0.10f)
                 )
@@ -323,7 +323,7 @@ object GameRenderer {
         val fogDrift = sin(t * 0.18f) * viewW * 0.012f
         drawRect(
             brush = Brush.verticalGradient(
-                colors = listOf(Color.Transparent, Color(0xFFFFE6C4).copy(alpha = 0.12f), Color(0xFFFFD9B0).copy(alpha = 0.20f), Color.Transparent),
+                colors = listOf(Color.Transparent, Color(0xFFE7E6D8).copy(alpha = 0.07f), Color(0xFFD8D8C8).copy(alpha = 0.11f), Color.Transparent),
                 startY = viewH * 0.49f,
                 endY = viewH * 0.83f
             )
@@ -334,7 +334,7 @@ object GameRenderer {
             val fogX = -viewW * 0.08f + fogDrift * (i + 1) + i * viewW * 0.12f
             drawOval(
                 brush = Brush.horizontalGradient(
-                    colors = listOf(Color.Transparent, Color(0xFFFFE9D2).copy(alpha = 0.12f + i * 0.025f), Color(0xFFFFE3C6).copy(alpha = 0.16f), Color.Transparent),
+                    colors = listOf(Color.Transparent, Color(0xFFE8E8DD).copy(alpha = 0.07f + i * 0.012f), Color(0xFFE0E2D8).copy(alpha = 0.10f), Color.Transparent),
                     startX = fogX,
                     endX = fogX + fogW
                 ),
@@ -364,7 +364,29 @@ object GameRenderer {
         }
         path.lineTo(viewW, viewH)
         path.close()
-        drawPath(path, color)
+        drawPath(
+            path = path,
+            brush = Brush.verticalGradient(
+                colors = listOf(
+                    color.copy(alpha = color.alpha * 0.82f),
+                    color,
+                    color.copy(alpha = minOf(1f, color.alpha * 1.08f))
+                ),
+                startY = baseY - amplitude * 1.35f,
+                endY = viewH
+            )
+        )
+        // A restrained ridge highlight gives the terrain a sunlit, layered silhouette.
+        val ridge = Path()
+        ridge.moveTo(0f, baseY)
+        var ridgeX = 0f
+        while (ridgeX <= viewW + step) {
+            val ridgeH = sin((ridgeX + scroll) * freq) * amplitude +
+                cos((ridgeX + scroll) * freq * 0.48f) * (amplitude * 0.45f)
+            ridge.lineTo(ridgeX, baseY - ridgeH + 2f)
+            ridgeX += step
+        }
+        drawPath(ridge, color.copy(alpha = (color.alpha * 0.18f).coerceIn(0f, 0.22f)), style = Stroke(width = 1.5f))
     }
 
     private fun DrawScope.drawAmbientParticles(
