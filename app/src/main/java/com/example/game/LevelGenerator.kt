@@ -34,6 +34,8 @@ object LevelGenerator {
             clamped == 4 -> generateFourthLevel()
             clamped == 5 -> generateFifthLevel()
             clamped == 6 -> generateSixthLevel()
+            clamped == 7 -> generateSeventhLevel()
+            clamped == 8 -> generateEighthLevel()
             isBossLevel(clamped) -> generateBossLevel(clamped)
             else -> generateStandardLevel(clamped)
         }
@@ -506,6 +508,137 @@ object LevelGenerator {
         return GameLevel(
             levelNumber = levelNumber, worldIndex = 1, biome = biome, isBossLevel = false,
             width = 96f, height = WORLD_HEIGHT, groundY = GROUND_Y,
+            spawnX = 2f, spawnY = GROUND_Y - 1.2f,
+            platforms = platforms, spikes = spikes, springs = springs,
+            checkpoints = checkpoints, coins = coins, stars = stars,
+            powerUps = powerUps, enemies = enemies, boss = null, goal = goal
+        )
+    }
+
+
+    /**
+     * Seventh stage: a winding route through grassy platforms, with a
+     * moving lift and a pair of carefully spaced enemy encounters.
+     */
+    private fun generateSeventhLevel(): GameLevel {
+        val levelNumber = 7
+        val biome = biomeForLevel(levelNumber)
+        val platforms = mutableListOf<Platform>()
+        val spikes = mutableListOf<SpikeHazard>()
+        val springs = mutableListOf<SpringPad>()
+        val checkpoints = mutableListOf<CheckpointFlag>()
+        val coins = mutableListOf<CoinPickup>()
+        val stars = mutableListOf<StarPickup>()
+        val powerUps = mutableListOf<PowerUpPickup>()
+        val enemies = mutableListOf<Enemy>()
+        var id = 1
+
+        platforms += Platform(id++, 0f, GROUND_Y, 13f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(id++, 5.5f, GROUND_Y - 2.6f, 1f, 1f, PlatformStyle.QUESTION_BLOCK, reward = BlockReward.MULTI_COIN)
+        for (i in 0..5) coins += CoinPickup(2.5f + i * 1.15f, GROUND_Y - 1.4f - (i % 2) * 0.5f, phase = i * 0.32f)
+
+        // Alternating ledges lead down to a wide resting island.
+        platforms += Platform(id++, 15f, GROUND_Y - 1.0f, 3f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 19.5f, GROUND_Y - 2.0f, 3f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 24f, GROUND_Y - 0.8f, 3f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 29f, GROUND_Y, 8f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(16.5f, GROUND_Y - 2.3f, phase = 0.5f)
+        coins += CoinPickup(21f, GROUND_Y - 3.2f, phase = 0.8f)
+        stars += StarPickup(0, 21f, GROUND_Y - 4.1f, phase = 0.7f)
+
+        // Moving lift crosses the middle gap; both ends have safe landings.
+        platforms += Platform(id++, 39f, GROUND_Y, 3.2f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(
+            id = id++, x = 43.2f, y = GROUND_Y - 1.2f, w = 3.0f, h = 0.7f,
+            style = PlatformStyle.MOVING_VERTICAL, moveRange = 1.0f,
+            moveSpeed = 1.0f, movePhase = 0.5f
+        )
+        platforms += Platform(id++, 48f, GROUND_Y, 9f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(44.7f, GROUND_Y - 3.0f, phase = 1.2f)
+        coins += CoinPickup(46.0f, GROUND_Y - 2.5f, phase = 1.5f)
+        checkpoints += CheckpointFlag(x = 52f, y = GROUND_Y)
+        enemies += spawnEnemy(1, EnemyKind.SPORE_WALKER, 54f, GROUND_Y, 50f, 56f, 1)
+
+        // A spring launches an optional high route before the finish.
+        platforms += Platform(id++, 59f, GROUND_Y, 5f, 4f, PlatformStyle.SOLID_GROUND)
+        springs += SpringPad(x = 61.5f, y = GROUND_Y - 0.45f)
+        platforms += Platform(id++, 67f, GROUND_Y - 3.2f, 3.2f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 72f, GROUND_Y - 1.2f, 3.2f, 0.72f, PlatformStyle.FLOATING_STONE)
+        coins += CoinPickup(68.6f, GROUND_Y - 4.4f, phase = 1.9f)
+        stars += StarPickup(1, 68.6f, GROUND_Y - 5.2f, phase = 1.8f)
+        platforms += Platform(id++, 77f, GROUND_Y, 9f, 4f, PlatformStyle.SOLID_GROUND)
+        enemies += spawnEnemy(2, EnemyKind.SHELL_BEETLE, 82f, GROUND_Y, 79f, 85f, 1)
+        coins += CoinPickup(79f, GROUND_Y - 1.7f, phase = 2.2f)
+        stars += StarPickup(2, 84f, GROUND_Y - 2.8f, phase = 2.4f)
+
+        val goal = GoalPortal(x = 84f, y = GROUND_Y - 2.4f, unlocked = true)
+        return GameLevel(
+            levelNumber = levelNumber, worldIndex = 1, biome = biome, isBossLevel = false,
+            width = 88f, height = WORLD_HEIGHT, groundY = GROUND_Y,
+            spawnX = 2f, spawnY = GROUND_Y - 1.2f,
+            platforms = platforms, spikes = spikes, springs = springs,
+            checkpoints = checkpoints, coins = coins, stars = stars,
+            powerUps = powerUps, enemies = enemies, boss = null, goal = goal
+        )
+    }
+
+    /**
+     * Eighth stage: a longer challenge with a low passage, short crumble
+     * bridge and a spring-assisted upper shortcut. The main route stays fair.
+     */
+    private fun generateEighthLevel(): GameLevel {
+        val levelNumber = 8
+        val biome = biomeForLevel(levelNumber)
+        val platforms = mutableListOf<Platform>()
+        val spikes = mutableListOf<SpikeHazard>()
+        val springs = mutableListOf<SpringPad>()
+        val checkpoints = mutableListOf<CheckpointFlag>()
+        val coins = mutableListOf<CoinPickup>()
+        val stars = mutableListOf<StarPickup>()
+        val powerUps = mutableListOf<PowerUpPickup>()
+        val enemies = mutableListOf<Enemy>()
+        var id = 1
+
+        platforms += Platform(id++, 0f, GROUND_Y, 15f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(id++, 7f, GROUND_Y - 1.9f, 4.5f, 0.82f, PlatformStyle.BRICK_BLOCK)
+        platforms += Platform(id++, 12.2f, GROUND_Y - 2.8f, 1f, 1f, PlatformStyle.QUESTION_BLOCK, reward = BlockReward.POWER_UP)
+        for (i in 0..5) coins += CoinPickup(3f + i * 1.15f, GROUND_Y - 1.5f - (i % 2) * 0.55f, phase = i * 0.34f)
+        stars += StarPickup(0, 12.8f, GROUND_Y - 4.0f, phase = 0.5f)
+
+        // Two wide stepping platforms cross a shallow canyon.
+        platforms += Platform(id++, 17f, GROUND_Y - 0.9f, 3.4f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 22f, GROUND_Y - 1.8f, 3.4f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 27f, GROUND_Y, 10f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(18.7f, GROUND_Y - 2.2f, phase = 0.8f)
+        coins += CoinPickup(23.7f, GROUND_Y - 3.1f, phase = 1.1f)
+        stars += StarPickup(1, 23.7f, GROUND_Y - 4.0f, phase = 0.9f)
+
+        // Short crumble bridge; checkpoint is placed on the landing island.
+        platforms += Platform(id++, 39f, GROUND_Y, 3.2f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(id++, 43.2f, GROUND_Y - 0.45f, 2.5f, 0.72f, PlatformStyle.CRUMBLING)
+        platforms += Platform(id++, 46.5f, GROUND_Y - 0.45f, 2.5f, 0.72f, PlatformStyle.CRUMBLING)
+        platforms += Platform(id++, 49.8f, GROUND_Y - 0.45f, 2.5f, 0.72f, PlatformStyle.CRUMBLING)
+        platforms += Platform(id++, 53.2f, GROUND_Y, 9f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(44.4f, GROUND_Y - 1.8f, phase = 1.4f)
+        coins += CoinPickup(47.7f, GROUND_Y - 1.8f, phase = 1.7f)
+        coins += CoinPickup(51f, GROUND_Y - 1.8f, phase = 2.0f)
+        checkpoints += CheckpointFlag(x = 56f, y = GROUND_Y)
+        enemies += spawnEnemy(1, EnemyKind.SHELL_BEETLE, 59f, GROUND_Y, 55f, 61f, 1)
+
+        // Spring route rewards precise timing but a broad ground route follows.
+        platforms += Platform(id++, 64f, GROUND_Y, 5f, 4f, PlatformStyle.SOLID_GROUND)
+        springs += SpringPad(x = 66.5f, y = GROUND_Y - 0.45f)
+        platforms += Platform(id++, 72f, GROUND_Y - 3.4f, 3.2f, 0.72f, PlatformStyle.FLOATING_STONE)
+        coins += CoinPickup(73.5f, GROUND_Y - 4.6f, phase = 2.3f)
+        stars += StarPickup(2, 73.5f, GROUND_Y - 5.3f, phase = 2.2f)
+        platforms += Platform(id++, 78f, GROUND_Y, 12f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(id++, 85f, GROUND_Y - 1.0f, 2.8f, 0.72f, PlatformStyle.FLOATING_STONE)
+        coins += CoinPickup(86.4f, GROUND_Y - 2.2f, phase = 2.6f)
+
+        val goal = GoalPortal(x = 88f, y = GROUND_Y - 2.4f, unlocked = true)
+        return GameLevel(
+            levelNumber = levelNumber, worldIndex = 1, biome = biome, isBossLevel = false,
+            width = 92f, height = WORLD_HEIGHT, groundY = GROUND_Y,
             spawnX = 2f, spawnY = GROUND_Y - 1.2f,
             platforms = platforms, spikes = spikes, springs = springs,
             checkpoints = checkpoints, coins = coins, stars = stars,
