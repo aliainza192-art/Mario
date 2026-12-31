@@ -796,7 +796,7 @@ object LevelGenerator {
 
         // The Spore King is the first major fight: a little less health and
         // slower movement leave room to learn its attack rhythm.
-        val bossHp = if (firstWorldBoss) 5 else 5 + worldIdx
+        val bossHp = 6 + worldIdx - 1 // Keep the first boss at 6 HP; scale by world
         val boss = Boss(
             kind = bossKindForWorld(worldIdx),
             nameFa = biome.bossNameFa,
