@@ -315,7 +315,32 @@ class GameEngine(
         }
     }
 
+    // Crouching lowers the collision box while keeping the feet planted.
+    // Releasing down only restores standing height when there is enough headroom.
+    private fun updateCrouch(wantsCrouch: Boolean) {
+        val standingHeight = if (player.powerState == PowerState.NORMAL) 1.02f else 1.32f
+        val crouchHeight = standingHeight * 0.58f
+        val targetHeight = if (wantsCrouch) crouchHeight else standingHeight
+        if (wantsCrouch) {
+            if (!player.crouching) {
+                player.y += player.h - crouchHeight
+                player.h = crouchHeight
+                player.crouching = true
+            }
+            return
+        }
+        if (!player.crouching) return
+        val standingBox = RectBox(player.x, player.y - (standingHeight - player.h), player.w, standingHeight)
+        val blocked = level.platforms.any { !it.broken && standingBox.intersects(it.rect()) }
+        if (!blocked) {
+            player.y -= standingHeight - player.h
+            player.h = targetHeight
+            player.crouching = false
+        }
+    }
+
     private fun updatePlayerMovement(dt: Float, input: ControlInput, dashEdge: Boolean, fireEdge: Boolean) {
+        updateCrouch(input.down)
         val dir = (if (input.right) 1f else 0f) - (if (input.left) 1f else 0f)
         if (dir > 0f) player.facingRight = true
         if (dir < 0f) player.facingRight = false
