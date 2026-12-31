@@ -27,11 +27,102 @@ object LevelGenerator {
 
     fun generate(levelNumber: Int): GameLevel {
         val clamped = levelNumber.coerceIn(1, TOTAL_LEVELS)
-        return if (isBossLevel(clamped)) {
-            generateBossLevel(clamped)
-        } else {
-            generateStandardLevel(clamped)
+        return when {
+            clamped == 1 -> generateFirstLevel()
+            isBossLevel(clamped) -> generateBossLevel(clamped)
+            else -> generateStandardLevel(clamped)
         }
+    }
+
+    /**
+     * Hand-crafted introduction stage. It teaches movement, jumping, collecting,
+     * the question block, crouching under a low ceiling, and the first enemy
+     * without mixing in moving or crumbling platforms.
+     */
+    private fun generateFirstLevel(): GameLevel {
+        val levelNumber = 1
+        val biome = biomeForLevel(levelNumber)
+        val platforms = mutableListOf<Platform>()
+        val spikes = mutableListOf<SpikeHazard>()
+        val springs = mutableListOf<SpringPad>()
+        val checkpoints = mutableListOf<CheckpointFlag>()
+        val coins = mutableListOf<CoinPickup>()
+        val stars = mutableListOf<StarPickup>()
+        val powerUps = mutableListOf<PowerUpPickup>()
+        val enemies = mutableListOf<Enemy>()
+        var id = 1
+
+        // Safe opening stretch: room to learn movement and collect the first coins.
+        platforms += Platform(id++, 0f, GROUND_Y, 17f, 4f, PlatformStyle.SOLID_GROUND)
+        for (i in 0..5) {
+            val arc = sin(i / 5f * PI.toFloat())
+            coins += CoinPickup(4.0f + i * 0.9f, GROUND_Y - 1.35f - arc * 0.75f, phase = i * 0.28f)
+        }
+        platforms += Platform(
+            id = id++, x = 8.0f, y = GROUND_Y - 2.8f, w = 1.0f, h = 1.0f,
+            style = PlatformStyle.QUESTION_BLOCK, reward = BlockReward.POWER_UP
+        )
+        powerUps += PowerUpPickup(
+            x = 11.8f, y = GROUND_Y - 1.1f, vx = 0f, vy = 0f,
+            kind = PowerUpKind.MUSHROOM_BIG
+        )
+        stars += StarPickup(0, 13.7f, GROUND_Y - 2.7f, phase = 0.2f)
+
+        // First small gap: a forgiving jump with a wide landing.
+        platforms += Platform(id++, 19.0f, GROUND_Y, 12.5f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(18.0f, GROUND_Y - 1.3f, phase = 0.5f)
+        coins += CoinPickup(19.0f, GROUND_Y - 1.9f, phase = 0.8f)
+        coins += CoinPickup(20.0f, GROUND_Y - 1.3f, phase = 1.1f)
+        stars += StarPickup(1, 25.0f, GROUND_Y - 2.6f, phase = 0.9f)
+
+        // Low-ceiling passage: crouch to walk underneath the brick roof.
+        platforms += Platform(id++, 22.0f, GROUND_Y - 1.8f, 4.2f, 0.82f, PlatformStyle.BRICK_BLOCK)
+        platforms += Platform(
+            id = id++, x = 27.1f, y = GROUND_Y - 2.8f, w = 1.0f, h = 1.0f,
+            style = PlatformStyle.QUESTION_BLOCK, reward = BlockReward.COIN
+        )
+        checkpoints += CheckpointFlag(x = 30.0f, y = GROUND_Y)
+
+        // A broad safe platform introduces the first slow ground enemy.
+        platforms += Platform(id++, 33.0f, GROUND_Y, 14.0f, 4f, PlatformStyle.SOLID_GROUND)
+        enemies += spawnEnemy(
+            id = 1, kind = EnemyKind.SPORE_WALKER, x = 40.0f, groundY = GROUND_Y,
+            minX = 35.0f, maxX = 45.0f, worldIdx = 1
+        )
+        coins += CoinPickup(36.5f, GROUND_Y - 1.5f, phase = 1.4f)
+        coins += CoinPickup(38.0f, GROUND_Y - 2.0f, phase = 1.7f)
+        coins += CoinPickup(39.5f, GROUND_Y - 1.5f, phase = 2.0f)
+        stars += StarPickup(2, 44.0f, GROUND_Y - 2.7f, phase = 1.6f)
+
+        // Final easy stepping stones lead to the finish portal.
+        platforms += Platform(id++, 49.0f, GROUND_Y, 4.0f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(id++, 54.0f, GROUND_Y - 1.0f, 3.0f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 58.0f, GROUND_Y, 12.0f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(55.5f, GROUND_Y - 2.2f, phase = 2.3f)
+        coins += CoinPickup(57.0f, GROUND_Y - 1.5f, phase = 2.6f)
+
+        val goal = GoalPortal(x = 66.0f, y = GROUND_Y - 2.4f, unlocked = true)
+        return GameLevel(
+            levelNumber = levelNumber,
+            worldIndex = 1,
+            biome = biome,
+            isBossLevel = false,
+            width = 70f,
+            height = WORLD_HEIGHT,
+            groundY = GROUND_Y,
+            spawnX = 2.0f,
+            spawnY = GROUND_Y - 1.2f,
+            platforms = platforms,
+            spikes = spikes,
+            springs = springs,
+            checkpoints = checkpoints,
+            coins = coins,
+            stars = stars,
+            powerUps = powerUps,
+            enemies = enemies,
+            boss = null,
+            goal = goal
+        )
     }
 
     private fun generateBossLevel(levelNumber: Int): GameLevel {
