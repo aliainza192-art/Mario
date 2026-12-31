@@ -29,6 +29,7 @@ object LevelGenerator {
         val clamped = levelNumber.coerceIn(1, TOTAL_LEVELS)
         return when {
             clamped == 1 -> generateFirstLevel()
+            clamped == 2 -> generateSecondLevel()
             isBossLevel(clamped) -> generateBossLevel(clamped)
             else -> generateStandardLevel(clamped)
         }
@@ -108,6 +109,101 @@ object LevelGenerator {
             biome = biome,
             isBossLevel = false,
             width = 70f,
+            height = WORLD_HEIGHT,
+            groundY = GROUND_Y,
+            spawnX = 2.0f,
+            spawnY = GROUND_Y - 1.2f,
+            platforms = platforms,
+            spikes = spikes,
+            springs = springs,
+            checkpoints = checkpoints,
+            coins = coins,
+            stars = stars,
+            powerUps = powerUps,
+            enemies = enemies,
+            boss = null,
+            goal = goal
+        )
+    }
+
+    /**
+     * Second hand-crafted stage: continues the first world's green trail,
+     * but changes the rhythm with raised ledges, pipes, short gaps and a
+     * slightly more active enemy section.
+     */
+    private fun generateSecondLevel(): GameLevel {
+        val levelNumber = 2
+        val biome = biomeForLevel(levelNumber)
+        val platforms = mutableListOf<Platform>()
+        val spikes = mutableListOf<SpikeHazard>()
+        val springs = mutableListOf<SpringPad>()
+        val checkpoints = mutableListOf<CheckpointFlag>()
+        val coins = mutableListOf<CoinPickup>()
+        val stars = mutableListOf<StarPickup>()
+        val powerUps = mutableListOf<PowerUpPickup>()
+        val enemies = mutableListOf<Enemy>()
+        var id = 1
+
+        // Continue from the same grassy world with a different opening layout.
+        platforms += Platform(id++, 0f, GROUND_Y, 13f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(
+            id = id++, x = 5.2f, y = GROUND_Y - 2.5f, w = 1f, h = 1f,
+            style = PlatformStyle.QUESTION_BLOCK, reward = BlockReward.COIN
+        )
+        for (i in 0..4) {
+            coins += CoinPickup(2.8f + i * 1.15f, GROUND_Y - 1.45f - (i % 2) * 0.55f, phase = i * 0.32f)
+        }
+
+        // Two offset stepping ledges make the player vary jump timing.
+        platforms += Platform(id++, 15.0f, GROUND_Y - 0.9f, 3.2f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 20.0f, GROUND_Y - 1.8f, 3.4f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 25.0f, GROUND_Y, 10.5f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(16.6f, GROUND_Y - 2.25f, phase = 0.4f)
+        coins += CoinPickup(21.7f, GROUND_Y - 3.1f, phase = 0.8f)
+        stars += StarPickup(0, 21.7f, GROUND_Y - 4.0f, phase = 0.6f)
+
+        // Pipe pair on the next safe stretch; the second is taller.
+        platforms += Platform(id++, 28.6f, GROUND_Y - 1.55f, 1.45f, 1.55f, PlatformStyle.PIPE)
+        platforms += Platform(id++, 32.0f, GROUND_Y - 2.15f, 1.45f, 2.15f, PlatformStyle.PIPE)
+        platforms += Platform(
+            id = id++, x = 35.1f, y = GROUND_Y - 2.7f, w = 1f, h = 1f,
+            style = PlatformStyle.QUESTION_BLOCK, reward = BlockReward.POWER_UP
+        )
+        coins += CoinPickup(30.7f, GROUND_Y - 3.0f, phase = 1.0f)
+        coins += CoinPickup(34.0f, GROUND_Y - 3.5f, phase = 1.3f)
+        checkpoints += CheckpointFlag(x = 38.0f, y = GROUND_Y)
+
+        // A short canyon crossing, with a low central stepping stone.
+        platforms += Platform(id++, 38.0f, GROUND_Y, 5.0f, 4f, PlatformStyle.SOLID_GROUND)
+        platforms += Platform(id++, 44.6f, GROUND_Y - 1.25f, 3.0f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 49.0f, GROUND_Y, 11.0f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(45.9f, GROUND_Y - 2.55f, phase = 1.5f)
+        coins += CoinPickup(47.0f, GROUND_Y - 2.2f, phase = 1.8f)
+        stars += StarPickup(1, 46.0f, GROUND_Y - 3.7f, phase = 1.2f)
+
+        // One patrol enemy on a wide platform, followed by a raised reward route.
+        enemies += spawnEnemy(
+            id = 1, kind = EnemyKind.SPORE_WALKER, x = 55.0f, groundY = GROUND_Y,
+            minX = 51.0f, maxX = 59.0f, worldIdx = 1
+        )
+        platforms += Platform(id++, 53.0f, GROUND_Y - 2.4f, 2.8f, 0.72f, PlatformStyle.FLOATING_STONE)
+        coins += CoinPickup(54.4f, GROUND_Y - 3.55f, phase = 2.0f)
+        stars += StarPickup(2, 55.0f, GROUND_Y - 4.2f, phase = 1.9f)
+
+        // Final alternating platforms return to a broad, forgiving finish.
+        platforms += Platform(id++, 62.0f, GROUND_Y - 1.0f, 3.0f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 67.0f, GROUND_Y - 1.8f, 3.2f, 0.72f, PlatformStyle.FLOATING_STONE)
+        platforms += Platform(id++, 72.0f, GROUND_Y, 7.0f, 4f, PlatformStyle.SOLID_GROUND)
+        coins += CoinPickup(63.5f, GROUND_Y - 2.35f, phase = 2.3f)
+        coins += CoinPickup(68.6f, GROUND_Y - 3.1f, phase = 2.6f)
+
+        val goal = GoalPortal(x = 75.0f, y = GROUND_Y - 2.4f, unlocked = true)
+        return GameLevel(
+            levelNumber = levelNumber,
+            worldIndex = 1,
+            biome = biome,
+            isBossLevel = false,
+            width = 80f,
             height = WORLD_HEIGHT,
             groundY = GROUND_Y,
             spawnX = 2.0f,
