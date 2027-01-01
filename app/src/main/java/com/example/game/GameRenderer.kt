@@ -1140,10 +1140,10 @@ object GameRenderer {
                         lineTo(x + w * 1.08f, cy + h * 0.22f)
                         close()
                     }
-                    drawPath(wingShade, wingPathL)
-                    drawPath(wingShade, wingPathR)
-                    drawPath(wingColor, wingPathL)
-                    drawPath(wingColor, wingPathR)
+                    drawPath(wingPathL, wingShade)
+                    drawPath(wingPathR, wingShade)
+                    drawPath(wingPathL, wingColor)
+                    drawPath(wingPathR, wingColor)
                     for (i in 0..2) {
                         val featherY = cy - h * 0.16f + i * h * 0.14f
                         drawLine(Color(0xFFBAE6FD), Offset(x - w * 0.08f, featherY), Offset(x - w * 0.22f, featherY - h * 0.10f + flap * 0.35f), tilePx * 0.045f)
@@ -1156,7 +1156,7 @@ object GameRenderer {
                     drawCircle(dark, w * 0.045f, Offset(cx - w * 0.10f, cy - h * 0.06f + bob))
                     drawCircle(dark, w * 0.045f, Offset(cx + w * 0.16f, cy - h * 0.06f + bob))
                     val beak = Path().apply { moveTo(cx, cy + h * 0.04f); lineTo(cx - w * 0.10f, cy + h * 0.19f); lineTo(cx + w * 0.10f, cy + h * 0.19f); close() }
-                    drawPath(Color(0xFFF59E0B), beak)
+                    drawPath(beak, Color(0xFFF59E0B))
                 }
 
                 EnemyKind.SPRING_SLIME -> {
@@ -1188,7 +1188,7 @@ object GameRenderer {
                         lineTo(cx + w * 0.34f, cy + h * 0.24f)
                         close()
                     }
-                    drawPath(flame, tongues)
+                    drawPath(tongues, flame)
                     drawCircle(Color(0xFFFDE047), w * 0.34f * pulse, Offset(cx, cy + h * 0.05f))
                     drawOval(Color(0xFFFFF7ED), Offset(cx - w * 0.22f, cy - h * 0.12f), Size(w * 0.44f, h * 0.42f))
                     drawCircle(dark, w * 0.045f, Offset(cx - w * 0.10f, cy + h * 0.02f))
