@@ -1169,10 +1169,10 @@ object GameRenderer {
                         lineTo(x + w * 1.12f, cy + h * 0.24f + bob)
                         close()
                     }
-                    drawPath(wingDark, leftWing)
-                    drawPath(wingDark, rightWing)
-                    drawPath(wing, leftWing)
-                    drawPath(wing, rightWing)
+                    drawPath(leftWing, wingDark)
+                    drawPath(rightWing, wingDark)
+                    drawPath(leftWing, wing)
+                    drawPath(rightWing, wing)
                     for (i in 0..3) {
                         val featherY = cy - h * 0.20f + i * h * 0.13f
                         drawLine(Color(0xFFBAE6FD), Offset(x - w * 0.08f, featherY), Offset(x - w * 0.25f, featherY - h * 0.10f + flap * 0.32f), tilePx * 0.045f)
@@ -1190,8 +1190,8 @@ object GameRenderer {
                     drawCircle(ink, w * 0.045f, Offset(cx + w * 0.16f, cy - h * 0.06f + bob))
                     drawCircle(Color.White, w * 0.018f, Offset(cx - w * 0.12f, cy - h * 0.085f + bob))
                     val beak = Path().apply { moveTo(cx, cy + h * 0.04f + bob); lineTo(cx - w * 0.12f, cy + h * 0.20f + bob); lineTo(cx + w * 0.12f, cy + h * 0.20f + bob); close() }
-                    drawPath(Color(0xFFB45309), beak)
-                    drawPath(Color(0xFFFBBF24), beak)
+                    drawPath(beak, Color(0xFFB45309))
+                    drawPath(beak, Color(0xFFFBBF24))
                 }
 
                 EnemyKind.SPRING_SLIME -> {
@@ -1236,8 +1236,8 @@ object GameRenderer {
                         lineTo(cx + w * 0.36f, cy + h * 0.25f)
                         close()
                     }
-                    drawPath(Color(0xFF9A3412), tongues)
-                    drawPath(flame, tongues)
+                    drawPath(tongues, Color(0xFF9A3412))
+                    drawPath(tongues, flame)
                     drawCircle(Color(0xFFF97316), w * 0.43f * pulse, Offset(cx, cy + h * 0.04f))
                     drawCircle(Color(0xFFFDE047), w * 0.31f * pulse, Offset(cx, cy + h * 0.05f))
                     drawOval(Color(0xFFFFF7ED), Offset(cx - w * 0.22f, cy - h * 0.12f), Size(w * 0.44f, h * 0.42f))
