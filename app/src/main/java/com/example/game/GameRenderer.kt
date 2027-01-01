@@ -1076,62 +1076,129 @@ object GameRenderer {
         val cx = x + w * 0.5f
         val cy = y + h * 0.5f
         val bob = sin(t * 10f + e.id) * tilePx * 0.04f
-        val tintFlash = e.hurtFlash > 0f
+        val stride = sin(t * 13f + e.id) * tilePx * 0.055f
+        val flash = e.hurtFlash > 0f
+        val dark = Color(0xFF172033)
+        val eyeWhite = Color(0xFFFFF7E8)
 
-        when (e.kind) {
-            EnemyKind.SPORE_WALKER -> {
-                val cap = if (tintFlash) Color.White else Color(0xFF7C3AED)
-                drawRoundRect(Color(0xFFE2E8F0), Offset(cx - w * 0.28f, y + h * 0.46f), Size(w * 0.56f, h * 0.44f), CornerRadius(w * 0.15f))
-                drawArc(cap, 180f, 180f, true, Offset(x, y + bob), Size(w, h * 0.92f))
-                // Angry eyes
-                drawCircle(Color(0xFFFEF08A), w * 0.10f, Offset(cx - w * 0.14f, y + h * 0.62f))
-                drawCircle(Color(0xFFFEF08A), w * 0.10f, Offset(cx + w * 0.14f, y + h * 0.62f))
-                drawCircle(Color.Black, w * 0.045f, Offset(cx - w * 0.14f, y + h * 0.62f))
-                drawCircle(Color.Black, w * 0.045f, Offset(cx + w * 0.14f, y + h * 0.62f))
-            }
+        // Ground shadow and a small squash/bob make each enemy feel planted in the world.
+        drawOval(Color.Black.copy(alpha = 0.22f), Offset(x + w * 0.12f, y + h * 0.86f), Size(w * 0.76f, h * 0.17f))
 
-            EnemyKind.SHELL_BEETLE -> {
-                val shell = if (tintFlash) Color.White else Color(0xFF0F766E)
-                drawRoundRect(shell, Offset(x, y + h * 0.18f), Size(w, h * 0.68f), CornerRadius(w * 0.35f))
-                drawOval(Color(0xFF5EEAD4).copy(alpha = 0.5f), Offset(x + w * 0.2f, y + h * 0.25f), Size(w * 0.35f, h * 0.2f))
-                // Armor spike bump
-                drawCircle(Color(0xFFFEF3C7), w * 0.12f, Offset(cx, y + h * 0.18f))
-                drawCircle(Color(0xFFEF4444), w * 0.09f, Offset(if (e.vx > 0) x + w * 0.78f else x + w * 0.22f, y + h * 0.54f))
-            }
-
-            EnemyKind.SKY_WING -> {
-                val flap = sin(t * 16f + e.id) * h * 0.32f
-                val wingPathL = Path().apply {
-                    moveTo(cx - w * 0.15f, cy)
-                    lineTo(x - w * 0.28f, cy - h * 0.45f + flap)
-                    lineTo(x, cy + h * 0.15f)
-                    close()
+        withTransform({
+            scale(scaleX = if (e.vx >= 0f) 1f else -1f, scaleY = 1f, pivot = Offset(cx, cy))
+        }) {
+            when (e.kind) {
+                EnemyKind.SPORE_WALKER -> {
+                    val cap = if (flash) Color.White else Color(0xFF7C3AED)
+                    val capLight = if (flash) Color.White else Color(0xFFA78BFA)
+                    // Feet and soft body
+                    drawRoundRect(Color(0xFF4C1D95), Offset(cx - w * 0.31f + stride, y + h * 0.77f), Size(w * 0.27f, h * 0.18f), CornerRadius(tilePx * 0.12f))
+                    drawRoundRect(Color(0xFF4C1D95), Offset(cx + w * 0.04f - stride, y + h * 0.77f), Size(w * 0.27f, h * 0.18f), CornerRadius(tilePx * 0.12f))
+                    drawRoundRect(Color(0xFFE2E8F0), Offset(cx - w * 0.31f, y + h * 0.43f + bob), Size(w * 0.62f, h * 0.48f), CornerRadius(w * 0.18f))
+                    drawArc(cap, 180f, 180f, true, Offset(x + w * 0.02f, y + bob), Size(w * 0.96f, h * 0.88f))
+                    drawArc(capLight.copy(alpha = 0.7f), 205f, 105f, false, Offset(x + w * 0.18f, y + h * 0.08f + bob), Size(w * 0.55f, h * 0.34f), style = Stroke(width = tilePx * 0.07f))
+                    for (i in 0..2) drawCircle(Color(0xFFEDE9FE), w * (0.045f - i * 0.006f), Offset(x + w * (0.30f + i * 0.18f), y + h * (0.27f + (i % 2) * 0.08f) + bob))
+                    drawOval(eyeWhite, Offset(cx - w * 0.23f, y + h * 0.55f + bob), Size(w * 0.18f, h * 0.19f))
+                    drawOval(eyeWhite, Offset(cx + w * 0.05f, y + h * 0.55f + bob), Size(w * 0.18f, h * 0.19f))
+                    drawCircle(dark, w * 0.045f, Offset(cx - w * 0.12f, y + h * 0.65f + bob))
+                    drawCircle(dark, w * 0.045f, Offset(cx + w * 0.16f, y + h * 0.65f + bob))
+                    drawArc(Color(0xFF7F1D1D), 15f, 150f, false, Offset(cx - w * 0.10f, y + h * 0.70f + bob), Size(w * 0.22f, h * 0.12f), style = Stroke(width = tilePx * 0.045f))
                 }
-                val wingPathR = Path().apply {
-                    moveTo(cx + w * 0.15f, cy)
-                    lineTo(x + w * 1.28f, cy - h * 0.45f + flap)
-                    lineTo(x + w, cy + h * 0.15f)
-                    close()
+
+                EnemyKind.SHELL_BEETLE -> {
+                    val shell = if (flash) Color.White else Color(0xFF0F766E)
+                    val shellLight = if (flash) Color.White else Color(0xFF5EEAD4)
+                    // Segmented legs
+                    for (i in 0..2) {
+                        val lx = x + w * (0.17f + i * 0.25f)
+                        drawLine(Color(0xFF134E4A), Offset(lx, y + h * 0.67f), Offset(lx - tilePx * 0.04f, y + h * 0.91f + stride), tilePx * 0.075f)
+                        drawLine(Color(0xFF134E4A), Offset(lx + w * 0.08f, y + h * 0.67f), Offset(lx + w * 0.12f, y + h * 0.91f - stride), tilePx * 0.075f)
+                    }
+                    drawOval(Color(0xFF134E4A), Offset(x + w * 0.04f, y + h * 0.24f + bob), Size(w * 0.92f, h * 0.66f))
+                    drawRoundRect(shell, Offset(x + w * 0.05f, y + h * 0.12f + bob), Size(w * 0.90f, h * 0.65f), CornerRadius(w * 0.34f))
+                    drawArc(shellLight.copy(alpha = 0.78f), 195f, 145f, false, Offset(x + w * 0.16f, y + h * 0.16f + bob), Size(w * 0.62f, h * 0.40f), style = Stroke(width = tilePx * 0.10f))
+                    drawLine(Color(0xFF115E59), Offset(cx, y + h * 0.20f + bob), Offset(cx, y + h * 0.72f), tilePx * 0.055f)
+                    drawCircle(Color(0xFFFEF3C7), w * 0.11f, Offset(cx, y + h * 0.17f + bob))
+                    drawOval(eyeWhite, Offset(cx + w * 0.12f, y + h * 0.54f + bob), Size(w * 0.15f, h * 0.17f))
+                    drawCircle(dark, w * 0.04f, Offset(cx + w * 0.21f, y + h * 0.63f + bob))
+                    drawCircle(Color(0xFFEF4444), w * 0.075f, Offset(cx + w * 0.39f, y + h * 0.48f + bob))
                 }
-                drawPath(wingPathL, Color(0xFF38BDF8))
-                drawPath(wingPathR, Color(0xFF38BDF8))
-                drawCircle(Color(0xFF1E293B), w * 0.36f, Offset(cx, cy))
-                drawCircle(Color(0xFFFDE047), w * 0.09f, Offset(cx - w * 0.12f, cy - h * 0.06f))
-                drawCircle(Color(0xFFFDE047), w * 0.09f, Offset(cx + w * 0.12f, cy - h * 0.06f))
-            }
 
-            EnemyKind.SPRING_SLIME -> {
-                drawArc(Color(0xFF22C55E), 180f, 180f, true, Offset(x, y + h * 0.08f), Size(w, h * 1.5f))
-                drawCircle(Color.White, w * 0.11f, Offset(cx - w * 0.16f, y + h * 0.48f))
-                drawCircle(Color.White, w * 0.11f, Offset(cx + w * 0.16f, y + h * 0.48f))
-                drawCircle(Color(0xFF064E3B), w * 0.055f, Offset(cx - w * 0.16f, y + h * 0.48f))
-                drawCircle(Color(0xFF064E3B), w * 0.055f, Offset(cx + w * 0.16f, y + h * 0.48f))
-            }
+                EnemyKind.SKY_WING -> {
+                    val flap = sin(t * 16f + e.id) * h * 0.34f
+                    val wingColor = if (flash) Color.White else Color(0xFF38BDF8)
+                    val wingShade = if (flash) Color.White else Color(0xFF0369A1)
+                    val wingPathL = Path().apply {
+                        moveTo(cx - w * 0.12f, cy)
+                        lineTo(x - w * 0.30f, cy - h * 0.48f + flap)
+                        lineTo(x - w * 0.08f, cy + h * 0.22f)
+                        close()
+                    }
+                    val wingPathR = Path().apply {
+                        moveTo(cx + w * 0.12f, cy)
+                        lineTo(x + w * 1.30f, cy - h * 0.48f + flap)
+                        lineTo(x + w * 1.08f, cy + h * 0.22f)
+                        close()
+                    }
+                    drawPath(wingShade, wingPathL)
+                    drawPath(wingShade, wingPathR)
+                    drawPath(wingColor, wingPathL)
+                    drawPath(wingColor, wingPathR)
+                    for (i in 0..2) {
+                        val featherY = cy - h * 0.16f + i * h * 0.14f
+                        drawLine(Color(0xFFBAE6FD), Offset(x - w * 0.08f, featherY), Offset(x - w * 0.22f, featherY - h * 0.10f + flap * 0.35f), tilePx * 0.045f)
+                        drawLine(Color(0xFFBAE6FD), Offset(x + w * 1.08f, featherY), Offset(x + w * 1.22f, featherY - h * 0.10f + flap * 0.35f), tilePx * 0.045f)
+                    }
+                    drawCircle(Color(0xFF1E293B), w * 0.37f, Offset(cx, cy + bob))
+                    drawOval(Color(0xFF0F172A), Offset(cx - w * 0.29f, cy + h * 0.18f + bob), Size(w * 0.58f, h * 0.24f))
+                    drawCircle(Color(0xFFFDE047), w * 0.105f, Offset(cx - w * 0.13f, cy - h * 0.08f + bob))
+                    drawCircle(Color(0xFFFDE047), w * 0.105f, Offset(cx + w * 0.13f, cy - h * 0.08f + bob))
+                    drawCircle(dark, w * 0.045f, Offset(cx - w * 0.10f, cy - h * 0.06f + bob))
+                    drawCircle(dark, w * 0.045f, Offset(cx + w * 0.16f, cy - h * 0.06f + bob))
+                    val beak = Path().apply { moveTo(cx, cy + h * 0.04f); lineTo(cx - w * 0.10f, cy + h * 0.19f); lineTo(cx + w * 0.10f, cy + h * 0.19f); close() }
+                    drawPath(Color(0xFFF59E0B), beak)
+                }
 
-            EnemyKind.FLAME_ORB -> {
-                drawCircle(acesFilmic(biome.hazardColor).copy(alpha = 0.35f), w * 0.72f, Offset(cx, cy))
-                drawCircle(acesFilmic(biome.hazardColor), w * 0.45f, Offset(cx, cy))
-                drawCircle(Color(0xFFFDE047), w * 0.25f, Offset(cx, cy))
+                EnemyKind.SPRING_SLIME -> {
+                    val squash = 1f + 0.08f * sin(t * 8f + e.id)
+                    val slime = if (flash) Color.White else Color(0xFF22C55E)
+                    drawOval(Color(0xFF15803D), Offset(x + w * 0.08f, y + h * 0.78f), Size(w * 0.84f, h * 0.16f))
+                    withTransform({ scale(scaleX = 1f, scaleY = squash, pivot = Offset(cx, y + h * 0.88f)) }) {
+                        drawArc(slime, 180f, 180f, true, Offset(x + w * 0.03f, y + h * 0.06f + bob), Size(w * 0.94f, h * 1.52f))
+                        drawArc(Color(0xFFBBF7D0).copy(alpha = 0.8f), 205f, 110f, false, Offset(x + w * 0.20f, y + h * 0.18f + bob), Size(w * 0.58f, h * 0.48f), style = Stroke(width = tilePx * 0.07f))
+                        drawOval(Color.White, Offset(cx - w * 0.24f, y + h * 0.50f + bob), Size(w * 0.19f, h * 0.24f))
+                        drawOval(Color.White, Offset(cx + w * 0.05f, y + h * 0.50f + bob), Size(w * 0.19f, h * 0.24f))
+                        drawCircle(Color(0xFF064E3B), w * 0.052f, Offset(cx - w * 0.14f, y + h * 0.62f + bob))
+                        drawCircle(Color(0xFF064E3B), w * 0.052f, Offset(cx + w * 0.15f, y + h * 0.62f + bob))
+                        drawArc(Color(0xFF14532D), 15f, 150f, false, Offset(cx - w * 0.12f, y + h * 0.68f + bob), Size(w * 0.24f, h * 0.12f), style = Stroke(width = tilePx * 0.045f))
+                    }
+                }
+
+                EnemyKind.FLAME_ORB -> {
+                    val flame = acesFilmic(biome.hazardColor)
+                    val pulse = 1f + 0.10f * sin(t * 12f + e.id)
+                    drawCircle(flame.copy(alpha = 0.18f), w * 0.78f * pulse, Offset(cx, cy))
+                    val tongues = Path().apply {
+                        moveTo(cx - w * 0.30f, cy + h * 0.18f)
+                        lineTo(cx - w * 0.42f, cy - h * 0.34f + sin(t * 9f + e.id) * h * 0.08f)
+                        lineTo(cx - w * 0.08f, cy - h * 0.18f)
+                        lineTo(cx + w * 0.08f, cy - h * 0.52f + cos(t * 8f + e.id) * h * 0.08f)
+                        lineTo(cx + w * 0.30f, cy - h * 0.12f)
+                        lineTo(cx + w * 0.44f, cy - h * 0.30f + sin(t * 11f + e.id) * h * 0.06f)
+                        lineTo(cx + w * 0.34f, cy + h * 0.24f)
+                        close()
+                    }
+                    drawPath(flame, tongues)
+                    drawCircle(Color(0xFFFDE047), w * 0.34f * pulse, Offset(cx, cy + h * 0.05f))
+                    drawOval(Color(0xFFFFF7ED), Offset(cx - w * 0.22f, cy - h * 0.12f), Size(w * 0.44f, h * 0.42f))
+                    drawCircle(dark, w * 0.045f, Offset(cx - w * 0.10f, cy + h * 0.02f))
+                    drawCircle(dark, w * 0.045f, Offset(cx + w * 0.10f, cy + h * 0.02f))
+                    drawArc(Color(0xFF7F1D1D), 15f, 150f, false, Offset(cx - w * 0.09f, cy + h * 0.13f), Size(w * 0.18f, h * 0.10f), style = Stroke(width = tilePx * 0.04f))
+                    for (i in 0..2) {
+                        val ang = t * 3f + i * 2.1f
+                        drawCircle(Color(0xFFFFE08A), tilePx * 0.045f, Offset(cx + cos(ang) * w * 0.62f, cy + sin(ang) * h * 0.58f))
+                    }
+                }
             }
         }
     }
